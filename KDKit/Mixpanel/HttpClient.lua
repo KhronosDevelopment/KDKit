@@ -43,7 +43,7 @@ export type HttpClient = typeof(setmetatable(
     {} :: HttpClientImpl
 ))
 
-local HttpClient: HttpClientImpl = {} :: HttpClientImpl
+local HttpClient = {} :: HttpClientImpl
 HttpClient.__index = HttpClient
 
 function HttpClient.new(projectToken)

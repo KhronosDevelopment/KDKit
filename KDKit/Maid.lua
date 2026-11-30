@@ -34,7 +34,7 @@ export type Maid = typeof(setmetatable(
     {} :: MaidImpl
 ))
 
-local Maid: MaidImpl = {} :: MaidImpl
+local Maid = {} :: MaidImpl
 Maid.__index = Maid
 
 function Maid.isTaskValid(task): boolean

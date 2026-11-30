@@ -5,7 +5,7 @@ local T = require(script.Parent:WaitForChild("types"))
 type Url = T.Url
 type UrlImpl = T.UrlImpl
 
-local Url: UrlImpl = {} :: UrlImpl
+local Url = {} :: UrlImpl
 Url.__index = Url
 Url.STANDARD_LEGAL_URL_CHARACTERS = Utils.mapf(Utils.characters(":-_.!~*'()@=$,;"), function(v, k)
     return v, true

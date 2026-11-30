@@ -112,7 +112,7 @@ export type ReplicatedValue = typeof(setmetatable(
     {} :: ReplicatedValueImpl
 ))
 
-local ReplicatedValue: ReplicatedValueImpl = {
+local ReplicatedValue = {
     map = {},
     pendingSubscribers = {},
 } :: ReplicatedValueImpl
@@ -419,11 +419,11 @@ if IS_SERVER then
         return self:receiveNewValueAt(value, path, true)
     end
 
-    ReplicatedValue.remotes.subscribe.OnServerEvent:Connect(function(player: Player, dirtyKey: any)
+    ReplicatedValue.remotes.subscribe.OnServerEvent:Connect(function(player: Player, dirtyKey: unknown)
         if typeof(dirtyKey) ~= "string" then
             return
         end
-        local key: string = dirtyKey
+        local key = dirtyKey
 
         local rv = ReplicatedValue.map[key]
         if not rv then
@@ -433,11 +433,11 @@ if IS_SERVER then
         rv:subscribe(player)
     end)
 
-    ReplicatedValue.remotes.unsubscribe.OnServerEvent:Connect(function(player: Player, dirtyKey: any)
+    ReplicatedValue.remotes.unsubscribe.OnServerEvent:Connect(function(player: Player, dirtyKey: unknown)
         if typeof(dirtyKey) ~= "string" then
             return
         end
-        local key: string = dirtyKey
+        local key = dirtyKey
 
         local rv = ReplicatedValue.map[key]
         if not rv then

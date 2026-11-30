@@ -7,7 +7,7 @@ local T = require(script.Parent:WaitForChild("types"))
 type KeybindImpl = T.KeybindImpl
 export type Keybind = T.Keybind
 
-local Keybind: KeybindImpl = {
+local Keybind = {
     nextBindId = 0,
 } :: KeybindImpl
 Keybind.__index = Keybind

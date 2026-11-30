@@ -3,7 +3,7 @@ local T = require(script.Parent:WaitForChild("types"))
 type LoadingGroupImpl = T.LoadingGroupImpl
 export type LoadingGroup = T.LoadingGroup
 
-local LoadingGroup: LoadingGroupImpl = {
+local LoadingGroup = {
     list = {},
 } :: LoadingGroupImpl
 LoadingGroup.__index = LoadingGroup

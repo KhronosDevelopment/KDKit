@@ -352,7 +352,7 @@ function Humanize.list(array: { string }, maxItems: number?, name: string?)
         end
 
         if extra > 0 then
-            table.insert(items, ("and %d other %s"):format(extra, Humanize.plural(name :: string, extra)))
+            table.insert(items, ("and %d other %s"):format(extra, Humanize.plural(name, extra)))
         else
             items[n] = "and " .. items[n]
         end

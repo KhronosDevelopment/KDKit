@@ -7,6 +7,18 @@ export type SignalConnection<Arg..., Ret...> = {
 }
 export type SignalConnections<Arg..., Ret...> = { [SignalConnection<Arg..., Ret...>]: true }
 
+export type Signal<Arg..., Ret...> = {
+    connections: SignalConnections<Arg..., Ret...>,
+    waiting: { [(Arg...) -> ()]: true },
+    read connect: (Signal<Arg..., Ret...>, SignalFn<Arg..., Ret...>) -> SignalConnection<Arg..., Ret...>,
+    read once: (Signal<Arg..., Ret...>, SignalFn<Arg..., Ret...>) -> SignalConnection<Arg..., Ret...>,
+    read fire: (Signal<Arg..., Ret...>, Arg...) -> (),
+    read invoke: (Signal<Arg..., Ret...>, Arg...) -> { Utils.TryNotRaised<Ret...> },
+    read finishWaiting: (Signal<Arg..., Ret...>, Arg...) -> (),
+    read wait: (Signal<Arg..., Ret...>, number?, number?) -> Arg...,
+    read clean: (Signal<Arg..., Ret...>) -> (),
+}
+
 export type SignalImpl<Arg..., Ret...> = {
     __index: SignalImpl<Arg..., Ret...>,
     new: () -> Signal<Arg..., Ret...>,
@@ -18,14 +30,6 @@ export type SignalImpl<Arg..., Ret...> = {
     wait: (Signal<Arg..., Ret...>, number?, number?) -> Arg...,
     clean: (Signal<Arg..., Ret...>) -> (),
 }
-
-export type Signal<Arg..., Ret...> = typeof(setmetatable(
-    {} :: {
-        connections: SignalConnections<Arg..., Ret...>,
-        waiting: { [(Arg...) -> ()]: true },
-    },
-    {} :: SignalImpl<Arg..., Ret...>
-))
 
 local Signal = {} :: SignalImpl<...any>
 Signal.__index = Signal

@@ -81,7 +81,7 @@ local RETRY_BATCHES_DEFAULT = {
     maxTries = 10,
 }
 
-local Client: ClientImpl = {} :: ClientImpl
+local Client = {} :: ClientImpl
 Client.__index = Client
 
 function Client.new(projectToken, options)

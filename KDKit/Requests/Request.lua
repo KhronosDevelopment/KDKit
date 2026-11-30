@@ -12,7 +12,7 @@ type HttpResponseData = T.HttpResponseData
 type Request = T.Request
 type RequestImpl = T.RequestImpl
 
-local Request: RequestImpl = {
+local Request = {
     sentRequests = 0,
 } :: RequestImpl
 Request.__index = Request
@@ -73,7 +73,7 @@ function Request:perform()
     local render = self:render()
 
     Request.sentRequests += 1
-    local id: number = Request.sentRequests
+    local id = Request.sentRequests
 
     if log then
         print(

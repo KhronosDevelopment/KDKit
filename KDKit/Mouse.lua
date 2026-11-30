@@ -22,7 +22,7 @@ function Mouse.setIcon(context: string?, cursor: string?)
         return
     end
 
-    Mouse.cursorByContext[context] = cursor :: any -- cast required because `cursor` may be `nil`
+    Mouse.cursorByContext[context] = cursor
 
     -- move this context to the back, since it most recently changed
     -- or delete it if the cursor was cleared

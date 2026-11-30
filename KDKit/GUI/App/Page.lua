@@ -6,7 +6,7 @@ local Utils = require(script.Parent.Parent.Parent:WaitForChild("Utils"))
 type PageImpl = T.PageImpl
 export type Page = T.Page
 
-local Page: PageImpl = {
+local Page = {
     TOP_ZINDEX = 100,
     BOTTOM_ZINDEX = 0,
 } :: PageImpl

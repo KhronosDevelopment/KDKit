@@ -3,7 +3,7 @@ local T = require(script.Parent:WaitForChild("types"))
 type TransitionImpl = T.TransitionImpl
 export type Transition = T.Transition
 
-local Transition: TransitionImpl = {} :: TransitionImpl
+local Transition = {} :: TransitionImpl
 Transition.__index = Transition
 
 function Transition.new(app, source, from, to, isForwards, data, parent)

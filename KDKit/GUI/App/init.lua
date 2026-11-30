@@ -13,7 +13,7 @@ export type App = T.App
 export type Page = T.Page
 export type Transition = T.Transition
 
-local App: AppImpl = {
+local App = {
     folder = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui"),
     nextDisplayOrder = 0,
     appsLoadingPages = {},
@@ -30,7 +30,7 @@ function App.loadPage(module)
             continue
         end
 
-        return app :: App, app.pages[module.Name] :: Page
+        return app, app.pages[module.Name]
     end
 
     error(("[KDKit.GUI.App] No app found for script '%s'."):format(module:GetFullName()))

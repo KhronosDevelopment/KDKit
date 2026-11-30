@@ -19,7 +19,7 @@ export type Assembly = typeof(setmetatable(
     {} :: AssemblyImpl
 ))
 
-local Assembly: AssemblyImpl = {
+local Assembly = {
     autoFlush = {},
 } :: AssemblyImpl
 Assembly.__index = Assembly

@@ -20,7 +20,7 @@ local T = require(script:WaitForChild("types"))
 type ButtonImpl = T.ButtonImpl
 export type Button = T.Button
 
-local Button: ButtonImpl = {
+local Button = {
     list = {},
     state = S,
 } :: ButtonImpl
@@ -82,10 +82,10 @@ function Button.new(instance, onClickCallback)
     local self = setmetatable({
         instance = instance,
         signals = {
-            press = Signal.new() :: any,
-            release = Signal.new() :: any,
-            click = Signal.new() :: any,
-            visualStateChange = Signal.new() :: any,
+            press = Signal.new(),
+            release = Signal.new(),
+            click = Signal.new(),
+            visualStateChange = Signal.new(),
         },
         loadingGroupIds = {},
         isClicking = false,
