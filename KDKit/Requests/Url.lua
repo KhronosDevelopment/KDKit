@@ -14,7 +14,7 @@ Url.STANDARD_LEGAL_URL_CHARACTERS = Utils.mapf(Utils.characters(":-_.!~*'()@=$,;
 end)
 
 function Url.encode(str)
-    return str:gsub("([^a-zA-Z0-9])", function(v)
+    return (str:gsub("([^a-zA-Z0-9])", function(v)
         if Url.STANDARD_LEGAL_URL_CHARACTERS[v] then
             return v
         end
@@ -22,13 +22,13 @@ function Url.encode(str)
             return "+"
         end
         return ("%%%02X"):format(v:byte())
-    end)
+    end))
 end
 
 function Url.decode(str)
-    return str:gsub("%%(%x%x)", function(hex)
+    return (str:gsub("%%(%x%x)", function(hex)
         return string.char(tonumber(hex, 16) or 0)
-    end):gsub("+", " ")
+    end):gsub("+", " "))
 end
 
 function Url.extractUrlParams(url)
@@ -54,7 +54,8 @@ function Url.extractUrlParams(url)
 end
 
 function Url.new(url, extraParams)
-    local path, params: { [string]: string | Secret } = Url.extractUrlParams(url)
+    local path, rawParams = Url.extractUrlParams(url)
+    local params = rawParams :: { [string]: string | Secret }
     if extraParams then
         Utils.imerge(params, extraParams)
     end

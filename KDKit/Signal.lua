@@ -32,17 +32,12 @@ export type Signal<Arg..., Ret...> = typeof(setmetatable(
 local Signal = {} :: SignalImpl<...any>
 Signal.__index = Signal
 
-function Signal.new()
-    local self = setmetatable({}, Signal)
-
-    self.connections = {}
-    self.waiting = {}
-
-    return self
+function Signal.new(): Signal<...any>
+    return setmetatable({ connections = {}, waiting = {} }, Signal)
 end
 
 function Signal:connect(fn)
-    local conn
+    local conn: SignalConnection<...any>
     conn = {
         disconnect = function()
             self.connections[conn] = nil

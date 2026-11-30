@@ -65,22 +65,19 @@ export type Client = typeof(setmetatable(
         http: HttpClient.HttpClient,
         options: Options,
         timeProvider: () -> number,
-        batches: {
-            event: Batch<HttpClient.Event>,
-            profile: Batch<HttpClient.ProfileUpdate>,
-        },
+        batches: { [string]: Batch<any> }, -- "event" and "profile"
         inProgressBatchFires: number,
     },
     {} :: ClientImpl
 ))
 
-local BATCHING_DEFAULT: BatchingOptions = {
+local BATCHING_DEFAULT: { [string]: number } = {
     maxSize = 25,
     maxDuration = 30,
     delay = 5,
 }
 
-local RETRY_BATCHES_DEFAULT: RetryBatchesOptions = {
+local RETRY_BATCHES_DEFAULT = {
     initialDelay = 3,
     maxDelay = 60,
     maxTries = 10,
@@ -137,7 +134,7 @@ function Client:batchingParams(endpoint)
 end
 
 function Client:batch(endpoint, item)
-    local batch = self.batches[endpoint] :: Batch<any>
+    local batch = self.batches[endpoint]
 
     table.insert(batch.items, item)
     local nItems = #batch.items
@@ -177,7 +174,7 @@ function Client:batch(endpoint, item)
 end
 
 function Client:fireBatch(endpoint, cb)
-    local batch = self.batches[endpoint] :: Batch<any>
+    local batch = self.batches[endpoint]
     local items = table.clone(batch.items)
 
     table.clear(batch.items)
@@ -210,14 +207,16 @@ function Client:fireBatch(endpoint, cb)
             if cb then
                 cb(failed, traceback)
             end
-        end, Utils.retry, retryMaxAttempts, fire, retryInitialDelay, retryMaxDelay)
+        end, function()
+            Utils.retry(retryMaxAttempts, fire, retryInitialDelay, retryMaxDelay)
+        end)
     end)
 end
 
 -- fires everything queued so far and yields until every batch fire (including retries) has finished
 function Client:flushAsync()
     while true do
-        for endpoint, batch in self.batches :: { [string]: Batch<any> } do
+        for endpoint, batch in self.batches do
             if next(batch.items) then
                 self:fireBatch(endpoint)
             end
@@ -274,18 +273,17 @@ function Client:queueProfileUpdate(distinctId, params)
 end
 
 function Client:queueProfileUpdateP(player, params)
-    params = params or {}
-    assert(params)
+    local update: ProfileUpdate = params or {}
 
-    params.set = Utils.merge({
+    update.set = Utils.merge({
         name = player.Name,
         displayName = player.DisplayName,
         accountAge = player.AccountAge,
         membershipType = player.MembershipType.Name,
         localeId = player.LocaleId,
-    }, params.set or {})
+    } :: Properties, update.set or {})
 
-    self:queueProfileUpdate(player.UserId, params)
+    self:queueProfileUpdate(player.UserId, update)
 end
 
 return Client

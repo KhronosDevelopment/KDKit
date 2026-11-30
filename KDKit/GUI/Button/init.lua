@@ -37,10 +37,10 @@ local STATE_NO_STYLING: T.ButtonVisualState =
     table.freeze({ hovered = false, active = false, loading = false, disabled = false })
 local CUSTOM_HITBOXES: { [string]: T.ButtonHitbox }
 CUSTOM_HITBOXES = {
-    OVAL = function(_btn, xOffset, yOffset, xSize, ySize)
+    OVAL = function(_btn: T.Button, xOffset: number, yOffset: number, xSize: number, ySize: number): boolean
         return (yOffset / ySize - 0.5) ^ 2 + (xOffset / xSize - 0.5) ^ 2 <= 0.25
     end,
-    CIRCLE = function(_btn, xOffset, yOffset, xSize, ySize)
+    CIRCLE = function(_btn: T.Button, xOffset: number, yOffset: number, xSize: number, ySize: number): boolean
         if xSize >= ySize then -- horizontal rectangle
             local padding = xSize - ySize
             return CUSTOM_HITBOXES.OVAL(_btn, xOffset - padding / 2, yOffset, xSize - padding, ySize)
@@ -55,14 +55,14 @@ local ATTRIBUTE_PREFIX = "kdbtn"
 
 -- Feel free to change. Simply:
 -- `require(KDKit.GUI.Button).state.sound = newSound`
-S.sound = script:WaitForChild("defaultSound")
+S.sound = script:WaitForChild("defaultSound") :: Sound
 
 function Button.applyToAll(root, funcName, ...)
     local rootInstance = if typeof(root) == "Instance" then root else root.instance
 
     for instance, button in Button.list do
         if instance == rootInstance or instance:IsDescendantOf(rootInstance) then
-            button[funcName](button, ...)
+            (button :: any)[funcName](button, ...)
         end
     end
 end
@@ -83,10 +83,10 @@ function Button.new(instance, onClickCallback)
     local self = setmetatable({
         instance = instance,
         signals = {
-            press = Signal.new(),
-            release = Signal.new(),
-            click = Signal.new(),
-            visualStateChange = Signal.new(),
+            press = Signal.new() :: any,
+            release = Signal.new() :: any,
+            click = Signal.new() :: any,
+            visualStateChange = Signal.new() :: any,
         },
         loadingGroupIds = {},
         isClicking = false,
@@ -269,7 +269,7 @@ function Button:determinePropertyValueDuringState(property, visualState)
     local styles = self.styles
 
     for _, stateName in STYLE_STATE_PRIORITIES do
-        if visualState[stateName] and styles[stateName][property] ~= nil then
+        if (visualState :: { [string]: boolean })[stateName] and styles[stateName][property] ~= nil then
             return styles[stateName][property]
         end
     end
@@ -343,7 +343,9 @@ function Button:isOther()
 end
 
 function Button:isActive()
-    return self == S.mouseActive or Utils.any(self.keybinds, "active")
+    return self == S.mouseActive or Utils.any(self.keybinds, function(keybind: T.Keybind)
+        return keybind.active
+    end)
 end
 
 function Button:isHovered()
@@ -377,14 +379,13 @@ function Button:makeSound()
                 Utils.repr(S.sound)
             )
         )
-        return nil
+        return
     end
 
     local sound = S.sound:Clone()
     sound.Parent = SoundService
     sound.PlayOnRemove = true
     task.defer(sound.Destroy, sound)
-    return sound
 end
 
 function Button:activateMouse()
@@ -487,7 +488,7 @@ function Button:click(skipSound: boolean?)
         self:makeSound()
     end
 
-    local result = nil
+    local result: { Utils.TryNotRaised<()> }? = nil
     coroutine.wrap(function()
         result = self.signals.click:invoke()
     end)()
@@ -523,7 +524,7 @@ function Button:click(skipSound: boolean?)
         self:visualStateChanged()
     end
 
-    for _, r in assert(result) do
+    for _, r in assert(result :: { Utils.TryNotRaised<()> }?) do
         r:raise()
     end
 end
@@ -618,7 +619,7 @@ local function updateHovered()
         end
     end
 
-    local actualHoveredButton
+    local actualHoveredButton: Button
     if topmostHoveredButton then
         actualHoveredButton = topmostHoveredButton
     elseif topmostHoveredInstance then
@@ -628,7 +629,7 @@ local function updateHovered()
         actualHoveredButton = S.world
     end
 
-    local persistableHoveredButton = if S.mouseActive == nil or actualHoveredButton:isActive()
+    local persistableHoveredButton = if S.mouseActive == nil or (actualHoveredButton :: Button):isActive()
         then actualHoveredButton
         else nil
 

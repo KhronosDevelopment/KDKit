@@ -7,10 +7,11 @@ local T = require(script.Parent:WaitForChild("types"))
 local Url = require(script.Parent:WaitForChild("Url"))
 local Response = require(script.Parent:WaitForChild("Response"))
 
-type Request = T.Request
-type RequestImpl = T.RequestImpl
 type HttpRequestOptions = T.HttpRequestOptions
 type HttpResponseData = T.HttpResponseData
+
+type Request = T.Request
+type RequestImpl = T.RequestImpl
 
 local Request: RequestImpl = {
     sentRequests = 0,
@@ -33,7 +34,7 @@ function Request:render()
     } :: HttpRequestOptions
 
     if self.options and self.options.headers then
-        o.Headers = Utils.mapf(self.options.headers, function(v, k)
+        o.Headers = Utils.mapf(self.options.headers, function(v: string | Secret, k: string): (string, string | Secret)
             return k:lower(), v
         end)
     end
@@ -73,13 +74,13 @@ function Request:perform()
     local render = self:render()
 
     Request.sentRequests += 1
-    local id = Request.sentRequests
+    local id: number = Request.sentRequests
 
     if log then
         print(
             ("[KDKit.Requests - %d] Firing %s request to %s - "):format(
                 id,
-                render.Method or "HTTP",
+                (render.Method :: string?) or "HTTP",
                 tostring(render.Url)
             ),
             render
@@ -91,7 +92,7 @@ function Request:perform()
         if not self.options or not self.options.timeout then
             return HttpService:RequestAsync(render)
         else
-            local result
+            local result: HttpResponseData?
             coroutine.wrap(function()
                 result = HttpService:RequestAsync(render)
             end)()
@@ -105,7 +106,7 @@ function Request:perform()
                 task.wait()
             end
 
-            return result
+            return result :: HttpResponseData
         end
     end):result()
     local responseAt = os.clock()
@@ -113,7 +114,7 @@ function Request:perform()
     if not success then
         assert(typeof(result) == "string")
 
-        error(("[KDKit.Requests - %d] Threw an error:\n%s"):format(id, result))
+        error(("[KDKit.Requests - %d] Threw an error:\n%s"):format(id, result :: string))
     elseif log then
         local duration = responseAt - sentAt
         print(
@@ -122,7 +123,7 @@ function Request:perform()
         )
     end
 
-    return Response.new(self, result :: T.HttpResponseData)
+    return Response.new(self, result :: HttpResponseData)
 end
 
 return Request

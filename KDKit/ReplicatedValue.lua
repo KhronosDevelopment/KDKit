@@ -128,7 +128,7 @@ if IS_SERVER then
     Instance.new("RemoteEvent", ReplicatedValue.remotesFolder).Name = "unsubscribe"
     Instance.new("RemoteEvent", ReplicatedValue.remotesFolder).Name = "update"
 else
-    ReplicatedValue.remotesFolder = ReplicatedStorage:WaitForChild("_KDKit.ReplicatedValue.Remotes")
+    ReplicatedValue.remotesFolder = ReplicatedStorage:WaitForChild("_KDKit.ReplicatedValue.Remotes") :: Folder
 end
 
 ReplicatedValue.remotes = {

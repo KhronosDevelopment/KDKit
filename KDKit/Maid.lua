@@ -120,28 +120,32 @@ function Maid:clean(task, skipDebugProfile)
     end
     self:remove(task)
 
+    local kind = typeof(task)
     local s, r = Utils.try(function()
-        if typeof(task) == "RBXScriptConnection" then
-            return task:Disconnect()
-        elseif typeof(task) == "Instance" then
-            return task:Destroy()
+        if kind == "RBXScriptConnection" then
+            (task :: RBXScriptConnection):Disconnect()
+            return
+        elseif kind == "Instance" then
+            (task :: Instance):Destroy()
+            return
         end
 
-        return coroutine.wrap(function()
-            if Utils.callable(Utils.getattr(task, "destroy")) then
-                task:destroy()
-            elseif Utils.callable(Utils.getattr(task, "clean")) then
-                task:clean()
-            elseif Utils.callable(Utils.getattr(task, "Disconnect")) then
-                task:Disconnect()
-            elseif Utils.callable(Utils.getattr(task, "disconnect")) then
-                task:disconnect()
-            elseif Utils.callable(Utils.getattr(task, "Destroy")) then
-                task:Destroy()
-            elseif Utils.callable(Utils.getattr(task, "Clean")) then
-                task:Clean()
-            elseif Utils.callable(task) then
-                task()
+        coroutine.wrap(function()
+            local t: any = task
+            if Utils.callable(Utils.getattr(t, "destroy")) then
+                t:destroy()
+            elseif Utils.callable(Utils.getattr(t, "clean")) then
+                t:clean()
+            elseif Utils.callable(Utils.getattr(t, "Disconnect")) then
+                t:Disconnect()
+            elseif Utils.callable(Utils.getattr(t, "disconnect")) then
+                t:disconnect()
+            elseif Utils.callable(Utils.getattr(t, "Destroy")) then
+                t:Destroy()
+            elseif Utils.callable(Utils.getattr(t, "Clean")) then
+                t:Clean()
+            elseif Utils.callable(t) then
+                t()
             else
                 error("[KDKit.Maid] Failed to resolve task cleaning method.")
             end
@@ -155,7 +159,6 @@ function Maid:clean(task, skipDebugProfile)
     if not skipDebugProfile then
         debug.profileend()
     end
-    return nil
 end
 Maid.destroy = Maid.clean
 Maid.disconnect = Maid.clean

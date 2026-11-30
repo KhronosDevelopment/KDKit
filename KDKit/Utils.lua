@@ -10,8 +10,8 @@ local Utils = {
     PRIMITIVE_TYPES = { string = true, boolean = true, number = true, ["nil"] = true },
 }
 
-type Evaluator<K, V, T> = ((V, K) -> T) | string | { string }
-function Utils.evaluator<K, V, T>(e: Evaluator<K, V, T>?): (V, K) -> T
+export type Evaluator<K, V, T> = (V, K) -> T
+function Utils.evaluator<K, V, T>(e: Evaluator<K, V, T> | string | { string } | nil): (V, K) -> T
     if e == nil then
         return function(v: V, k: K)
             return (v :: any) :: T
@@ -40,7 +40,7 @@ function Utils.packedXPCall<HandledError, Arg..., Ret...>(
     handleError: (err: string) -> HandledError,
     ...: Arg...
 ): (boolean, HandledError | { any }) -- actually packed { Ret... }
-    local successAndResults = table.pack(xpcall(func, handleError, ...))
+    local successAndResults = table.pack(xpcall(func :: (Arg...) -> ...any, handleError, ...))
     local success = table.remove(successAndResults, 1) :: boolean
     if success then
         local results = successAndResults
@@ -358,7 +358,7 @@ end
     ```
 --]]
 function Utils.split(str: string, delimiter: string?): { string }
-    local words = table.create(16)
+    local words = table.create(16) :: { string }
 
     local wordPattern = if delimiter then ("[^%s]+"):format(delimiter) else "%S+"
     for word in str:gmatch(wordPattern) do
@@ -376,7 +376,7 @@ end
     ```
 --]]
 function Utils.characters(s: string): { string }
-    local characters = table.create(s:len())
+    local characters = table.create(s:len()) :: { string }
     for i = 1, s:len() do
         table.insert(characters, s:sub(i, i))
     end
@@ -386,28 +386,25 @@ end
 --[[
     Simple deep-copy, with support for recursive tables.
 --]]
-function Utils.deepCopy<T>(original: T, cloneInstances: boolean?, _copyLookup: { [T]: T }?): T
-    if typeof(original) == "table" then
-        _copyLookup = _copyLookup or {}
-        assert(_copyLookup)
-
-        if _copyLookup[original] then
-            return _copyLookup[original]
+function Utils.deepCopy<T>(original: T, cloneInstances: boolean?, _copyLookup: { [any]: any }?): T
+    local kind = typeof(original)
+    if kind == "table" then
+        local o = original :: any
+        local lookup: { [any]: any } = _copyLookup or {}
+        if lookup[o] then
+            return lookup[o]
         end
 
-        local copy = setmetatable(
-            {},
-            Utils.deepCopy(getmetatable(original), cloneInstances, _copyLookup) :: { [any]: any } -- cast required because luau thinks `original` is a `never`
-        )
-        _copyLookup[original] = (copy :: any) :: T -- cast required because luau doesn't realize that `T` is a table
+        local copy: { [any]: any } = setmetatable({}, Utils.deepCopy(getmetatable(o) :: any, cloneInstances, lookup))
+        lookup[o] = copy
 
-        for k, v in original do
-            copy[Utils.deepCopy(k, cloneInstances, _copyLookup)] = Utils.deepCopy(v, cloneInstances, _copyLookup)
+        for k, v in o do
+            copy[Utils.deepCopy(k, cloneInstances, lookup)] = Utils.deepCopy(v, cloneInstances, lookup)
         end
 
-        return (copy :: any) :: T -- cast required because luau doesn't realize that `T` is a table
-    elseif cloneInstances and typeof(original) == "Instance" then
-        return original:Clone()
+        return copy :: any
+    elseif cloneInstances and kind == "Instance" then
+        return (original :: any):Clone()
     end
 
     return original
@@ -478,17 +475,8 @@ function Utils.repr(
     tableIndent: (string | boolean)?,
     alreadySeenTables: { [{ any }]: boolean }?
 ): string
-    if not tableDepth then
-        tableDepth = 4
-    end
-    assert(tableDepth)
-    tableDepth = math.floor(tableDepth)
-
-    if not tableVerbosity then
-        tableVerbosity = 10
-    end
-    assert(tableVerbosity)
-    tableVerbosity = math.floor(tableVerbosity)
+    local depth = math.floor(tableDepth or 4)
+    local verbosity = math.floor(tableVerbosity or 10)
 
     if tableIndent == nil or tableIndent == true then
         tableIndent = "  "
@@ -518,7 +506,7 @@ function Utils.repr(
     elseif tx == "table" then
         if alreadySeenTables[x] then
             return "<cyclic table detected> " .. tostring(x)
-        elseif tableDepth <= 0 then
+        elseif depth <= 0 then
             return "<table depth exceeded> " .. tostring(x)
         end
         local parts = table.create(8)
@@ -526,19 +514,19 @@ function Utils.repr(
         alreadySeenTables[x] = true
         local n = 0
         local function process(key, value)
-            if n < tableVerbosity then
+            if n < verbosity then
                 local part = ("[%s] = %s"):format(
                     Utils.repr(
                         key,
-                        tableDepth - 1,
-                        math.min(tableVerbosity, math.max(3, tableVerbosity / 2)),
+                        depth - 1,
+                        math.min(verbosity, math.max(3, verbosity / 2)),
                         false,
                         alreadySeenTables
                     ),
                     Utils.repr(
                         value,
-                        tableDepth - 1,
-                        math.min(tableVerbosity, math.max(3, tableVerbosity / 2)),
+                        depth - 1,
+                        math.min(verbosity, math.max(3, verbosity / 2)),
                         tableIndent,
                         alreadySeenTables
                     )
@@ -978,7 +966,7 @@ function Utils.guiObjectIsOnTopOfAnother(a: GuiObject, b: GuiObject): boolean?
     -- find first common ancestor
     -- note: something is guaranteed to be found since
     -- `a` and `b` share the same `gui` ancestor
-    local firstCommonAncestor = nil
+    local firstCommonAncestor: GuiObject? = nil
     local aAncestor = a
     local bAncestor = b
     while not firstCommonAncestor do
@@ -998,8 +986,8 @@ function Utils.guiObjectIsOnTopOfAnother(a: GuiObject, b: GuiObject): boolean?
         end
     end
 
-    local aFirstDescendantOfCommonAncestor, bFirstDescendantOfCommonAncestor
-    for _, v in firstCommonAncestor:GetChildren() do
+    local aFirstDescendantOfCommonAncestor: GuiObject, bFirstDescendantOfCommonAncestor: GuiObject
+    for _, v in (firstCommonAncestor :: GuiObject):GetChildren() do
         if aAncestors[v :: any] then
             aFirstDescendantOfCommonAncestor = v :: GuiObject
         elseif bAncestors[v :: any] then
