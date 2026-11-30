@@ -97,7 +97,7 @@ type ReplicatedValueImpl = {
     subscribe: (ReplicatedValue, Player) -> (), -- server only
     unsubscribe: (ReplicatedValue, Player) -> (), -- server only
     publishUpdateToSubscriber: (ReplicatedValue, Player, Path, any) -> (), -- server only
-    listen: (ReplicatedValue, PathLike, (any) -> (), any?) -> { Disconnect: () -> () },
+    listen: (ReplicatedValue, PathLike, (any) -> (), any?) -> { Disconnect: (any) -> () },
     clean: (ReplicatedValue) -> (),
 }
 
