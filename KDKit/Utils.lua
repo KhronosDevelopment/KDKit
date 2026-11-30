@@ -1016,10 +1016,11 @@ end
     y -> { a = 2, b = 3, d = 4 } -- (unchanged)
     ```
 --]]
-function Utils.imerge<K, V>(dst: { [K]: V }, ...: { [K]: V }): { [K]: V }
+function Utils.imerge<T>(dst: T, ...: unknown): T
+    local target = dst :: any
     for _, src in { ... } do
-        for key, value in src do
-            dst[key] = value
+        for key, value in src :: { [any]: any } do
+            target[key] = value
         end
     end
 
@@ -1032,8 +1033,8 @@ end
     Utils.merge({ a = 1, b = 2 }, { a = 2, c = 3 }}) -> { a = 2, b = 2, c = 3 }
     ```
 --]]
-function Utils.merge<K, V>(dst: { [K]: V }, src: { [K]: V }): { [K]: V }
-    return Utils.imerge(table.clone(dst), src)
+function Utils.merge<T>(dst: T, src: unknown): T
+    return Utils.imerge(table.clone(dst :: any), src)
 end
 
 --[[
