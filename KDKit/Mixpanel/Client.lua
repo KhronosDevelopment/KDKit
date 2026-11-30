@@ -275,13 +275,16 @@ end
 function Client:queueProfileUpdateP(player, params)
     local update: ProfileUpdate = params or {}
 
-    update.set = Utils.merge({
-        name = player.Name,
-        displayName = player.DisplayName,
-        accountAge = player.AccountAge,
-        membershipType = player.MembershipType.Name,
-        localeId = player.LocaleId,
-    } :: Properties, update.set or {})
+    update.set = Utils.merge(
+        {
+            name = player.Name,
+            displayName = player.DisplayName,
+            accountAge = player.AccountAge,
+            membershipType = player.MembershipType.Name,
+            localeId = player.LocaleId,
+        } :: Properties,
+        update.set or {}
+    )
 
     self:queueProfileUpdate(player.UserId, update)
 end

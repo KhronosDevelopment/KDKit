@@ -14,21 +14,25 @@ Url.STANDARD_LEGAL_URL_CHARACTERS = Utils.mapf(Utils.characters(":-_.!~*'()@=$,;
 end)
 
 function Url.encode(str)
-    return (str:gsub("([^a-zA-Z0-9])", function(v)
-        if Url.STANDARD_LEGAL_URL_CHARACTERS[v] then
-            return v
-        end
-        if v == " " then
-            return "+"
-        end
-        return ("%%%02X"):format(v:byte())
-    end))
+    return (
+        str:gsub("([^a-zA-Z0-9])", function(v)
+            if Url.STANDARD_LEGAL_URL_CHARACTERS[v] then
+                return v
+            end
+            if v == " " then
+                return "+"
+            end
+            return ("%%%02X"):format(v:byte())
+        end)
+    )
 end
 
 function Url.decode(str)
-    return (str:gsub("%%(%x%x)", function(hex)
-        return string.char(tonumber(hex, 16) or 0)
-    end):gsub("+", " "))
+    return (
+        str:gsub("%%(%x%x)", function(hex)
+            return string.char(tonumber(hex, 16) or 0)
+        end):gsub("+", " ")
+    )
 end
 
 function Url.extractUrlParams(url)

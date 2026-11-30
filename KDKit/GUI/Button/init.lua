@@ -343,9 +343,10 @@ function Button:isOther()
 end
 
 function Button:isActive()
-    return self == S.mouseActive or Utils.any(self.keybinds, function(keybind: T.Keybind)
-        return keybind.active
-    end)
+    return self == S.mouseActive
+        or Utils.any(self.keybinds, function(keybind: T.Keybind)
+            return keybind.active
+        end)
 end
 
 function Button:isHovered()

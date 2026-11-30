@@ -188,8 +188,10 @@ function Time.now(): number
 
     local now = os.clock()
     local offsetDifference = Time.avgRemoteOffset - current
-    current += math.sign(offsetDifference)
-        * math.min(math.abs(offsetDifference), (now - updatedAt) * TIME_ADJUSTMENT_RATE)
+    current += math.sign(offsetDifference) * math.min(
+        math.abs(offsetDifference),
+        (now - updatedAt) * TIME_ADJUSTMENT_RATE
+    )
 
     offset = current
     lastUpdatedOffsetAt = now

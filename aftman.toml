@@ -4,4 +4,4 @@
 # To add a new tool, add an entry to this table.
 [tools]
 rojo = "rojo-rbx/rojo@7.3.0"
-stylua = "johnnymorganz/stylua@0.20.0"
+stylua = "johnnymorganz/stylua@2.6.0"
