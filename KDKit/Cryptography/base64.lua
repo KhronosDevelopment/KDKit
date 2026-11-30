@@ -1,6 +1,5 @@
 --!native
 --!optimize 2
---!strict
 
 -- Source: https://github.com/Reselim/Base64/blob/8cd0d65a898794d41ffa823fcdf8b254574ec5f4/Base64.lua
 -- KhronosDevelopment slightly modified the API

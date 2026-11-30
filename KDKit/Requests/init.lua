@@ -1,5 +1,3 @@
---!strict
-
 local T = require(script:WaitForChild("types"))
 local Url = require(script:WaitForChild("Url"))
 local Request = require(script:WaitForChild("Request"))

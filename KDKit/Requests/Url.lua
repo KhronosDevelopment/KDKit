@@ -1,5 +1,3 @@
---!strict
-
 local Utils = require(script.Parent.Parent:WaitForChild("Utils"))
 
 local T = require(script.Parent:WaitForChild("types"))

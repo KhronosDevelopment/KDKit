@@ -1,5 +1,3 @@
---!strict
-
 local Signal = require(script.Parent.Parent.Parent:WaitForChild("Signal"))
 
 export type KeyCodeReference = string | Enum.KeyCode | number

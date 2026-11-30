@@ -1,5 +1,3 @@
---!strict
-
 export type UrlImpl = {
     __index: UrlImpl,
     STANDARD_LEGAL_URL_CHARACTERS: { [string]: boolean },

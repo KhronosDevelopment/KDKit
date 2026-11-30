@@ -1,5 +1,3 @@
---!strict
-
 local Utils = require(script.Parent.Parent:WaitForChild("Utils"))
 local KDRandom = require(script.Parent.Parent:WaitForChild("Random"))
 local HttpClient = require(script.Parent:WaitForChild("HttpClient"))

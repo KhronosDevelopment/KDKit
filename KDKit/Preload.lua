@@ -1,5 +1,3 @@
---!strict
-
 --[[
     A group of utility modules based around loading content.
 ]]

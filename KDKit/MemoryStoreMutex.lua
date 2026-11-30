@@ -1,4 +1,3 @@
---!strict
 local MemoryStoreService = game:GetService("MemoryStoreService")
 local RunService = game:GetService("RunService")
 

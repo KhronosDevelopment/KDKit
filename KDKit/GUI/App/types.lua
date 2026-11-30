@@ -1,5 +1,3 @@
---!strict
-
 local Mutex = require(script.Parent.Parent.Parent:WaitForChild("Mutex"))
 local Button = require(script.Parent.Parent:WaitForChild("Button"))
 

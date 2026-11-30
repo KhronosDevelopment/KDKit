@@ -1,5 +1,3 @@
---!strict
-
 --[[
     Pretty standard mutex lock implementation, with a timeout parameter.
 

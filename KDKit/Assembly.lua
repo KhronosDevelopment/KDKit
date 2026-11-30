@@ -1,4 +1,3 @@
---!strict
 --[[
     Network ownership, made easy.
 --]]

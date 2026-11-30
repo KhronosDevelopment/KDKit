@@ -1,5 +1,3 @@
---!strict
-
 local LoadingGroup = require(script.Parent:WaitForChild("LoadingGroup"))
 local T = require(script.Parent:WaitForChild("types"))
 

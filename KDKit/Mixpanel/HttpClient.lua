@@ -1,5 +1,3 @@
---!strict
-
 local Utils = require(script.Parent.Parent:WaitForChild("Utils"))
 local Requests = require(script.Parent.Parent:WaitForChild("Requests"))
 local Crypto = require(script.Parent.Parent:WaitForChild("Cryptography"))

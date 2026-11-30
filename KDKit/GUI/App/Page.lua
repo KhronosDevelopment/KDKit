@@ -1,5 +1,3 @@
---!strict
-
 local T = require(script.Parent:WaitForChild("types"))
 local Animate = require(script.Parent.Parent:WaitForChild("Animate"))
 local Button = require(script.Parent.Parent:WaitForChild("Button"))

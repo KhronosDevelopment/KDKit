@@ -1,5 +1,3 @@
---!strict
-
 local Utils = require(script.Parent:WaitForChild("Utils"))
 
 local KDRandom = {

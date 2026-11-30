@@ -1,5 +1,3 @@
---!strict
-
 --[[
     Heavily inspired by Nevermore's `Maid`, if that wasn't obvious.
     The API is pretty simple:
