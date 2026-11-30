@@ -3,7 +3,7 @@ local Requests = require(script.Parent.Parent:WaitForChild("Requests"))
 local Crypto = require(script.Parent.Parent:WaitForChild("Cryptography"))
 
 export type JsonValue = boolean | number | string
-export type JsonValueL = JsonValue | { JsonValue }
+export type JsonValueL = JsonValue | { read [number]: JsonValueL } | { read [string]: JsonValueL }
 
 type EventProperties = {
     ["$insert_id"]: string, -- a randomly generated UUID representing *this* event

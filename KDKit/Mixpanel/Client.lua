@@ -3,7 +3,7 @@ local KDRandom = require(script.Parent.Parent:WaitForChild("Random"))
 local HttpClient = require(script.Parent:WaitForChild("HttpClient"))
 
 type JsonValue = HttpClient.JsonValue
-type JsonValueL = HttpClient.JsonValueL
+export type JsonValueL = HttpClient.JsonValueL
 
 type BatchingOptions = {
     maxSize: number?, -- how many items can be included in one batch
@@ -32,7 +32,7 @@ type Options = {
     bindToClose: boolean?,
 }
 
-type Properties = { [string]: JsonValueL? } -- "?" to allow you to do `{ value = value }` where value might be nil
+export type Properties = { read [string]: JsonValueL? } -- "?" to allow you to do `{ value = value }` where value might be nil
 export type ProfileUpdate = {
     set: Properties?,
     set_once: Properties?,
@@ -234,9 +234,8 @@ function Client:close()
     print("[KDKit.Mixpanel] Flushed at game close.")
 end
 
-function Client:queueEvent(name, properties)
-    properties = properties or {}
-    assert(properties)
+function Client:queueEvent(name, rawProperties)
+    local properties = (rawProperties or {}) :: { [string]: JsonValueL? }
 
     if not properties.time then
         properties.time = self:getCurrentTime()
