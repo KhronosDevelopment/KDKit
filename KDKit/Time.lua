@@ -6,6 +6,7 @@ local Utils = require(script.Parent:WaitForChild("Utils"))
 local TIME_ADJUSTMENT_RATE: number
 local MAX_REMOTE_HISTORY: number
 local MIN_REMOTE_HISTORY: number
+local initialSyncDeadline = math.huge
 
 local Time = {
     remoteOffsets = {},
@@ -115,6 +116,7 @@ if RunService:IsServer() then
         repeat
         until RunService.Heartbeat:Wait() < (1 / 50)
 
+        initialSyncDeadline = os.clock() + 5
         for i = 0, #URLS - 1 do
             task.delay(i / #URLS, Time.sync)
         end
@@ -138,6 +140,7 @@ else
 
     task.defer(function()
         remote:InvokeServer() -- first call doesn't count towards timing
+        initialSyncDeadline = os.clock() + 5
         for i = 0, 2 do
             task.delay(i / 3, Time.sync)
         end
@@ -200,17 +203,19 @@ end
 
 local startedSyncingAt = os.clock()
 task.defer(function()
-    Time.waitForSync()
+    while not Time.isReady() and os.clock() < initialSyncDeadline do
+        task.wait()
+    end
 
     while true do
-        local syncHistoryDuration = os.clock() - startedSyncingAt
+        local early = not Time.isReady() or os.clock() - startedSyncingAt < 30
         Utils.try(Time.sync)
             :catch(function(t)
                 task.defer(error, t)
-                task.wait(if syncHistoryDuration < 30 then 1 else 5)
+                task.wait(if early then 1 else 5)
             end)
             :proceed(function()
-                task.wait(if syncHistoryDuration < 30 then 5 else 15)
+                task.wait(if not Time.isReady() then 0 elseif early then 5 else 15)
             end)
 
         task.wait(math.random())
