@@ -1,4 +1,3 @@
---!strict
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -96,8 +95,10 @@ if RunService:IsServer() then
         local timeout = 1
 
         local startAt = os.clock()
-        local s, r = Utils.try(Utils.retry, 3, function()
-            Time.recordRemoteOffset(getUrlTimeOffset(url, timeout))
+        local s, r = Utils.try(function()
+            Utils.retry(3, function()
+                Time.recordRemoteOffset(getUrlTimeOffset(url, timeout))
+            end)
         end):result()
         local duration = os.clock() - startAt
 
@@ -173,25 +174,28 @@ function Time.waitForSync()
     return os.clock() - startedWaitingAt
 end
 
-local offset = nil
-local lastUpdatedOffsetAt = nil
+local offset: number? = nil
+local lastUpdatedOffsetAt: number? = nil
 function Time.now(): number
-    if not offset or not lastUpdatedOffsetAt then
+    local current: number, updatedAt: number
+    if offset and lastUpdatedOffsetAt then
+        current, updatedAt = offset, lastUpdatedOffsetAt
+    else
         assert(Time.isReady(), "[KDKit.Time] Time is not ready yet! Call waitForSync() first.")
-        offset = Time.avgRemoteOffset
-        lastUpdatedOffsetAt = os.clock()
+        current, updatedAt = Time.avgRemoteOffset, os.clock()
     end
 
     local now = os.clock()
-    local offsetDifference = Time.avgRemoteOffset - offset
-    offset += math.sign(offsetDifference) * math.min(
+    local offsetDifference = Time.avgRemoteOffset - current
+    current += math.sign(offsetDifference) * math.min(
         math.abs(offsetDifference),
-        (now - lastUpdatedOffsetAt) * TIME_ADJUSTMENT_RATE
+        (now - updatedAt) * TIME_ADJUSTMENT_RATE
     )
 
+    offset = current
     lastUpdatedOffsetAt = now
 
-    return now + offset
+    return now + current
 end
 
 local startedSyncingAt = os.clock()

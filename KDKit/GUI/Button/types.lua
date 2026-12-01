@@ -1,5 +1,3 @@
---!strict
-
 local Signal = require(script.Parent.Parent.Parent:WaitForChild("Signal"))
 
 export type KeyCodeReference = string | Enum.KeyCode | number
@@ -44,11 +42,12 @@ export type LoadingGroup = typeof(setmetatable(
 export type ButtonHitbox = (Button, xOffset: number, yOffset: number, sizeX: number, sizeY: number) -> boolean
 export type ButtonStyle = { [string]: any }
 export type ButtonVisualState = {
-    hovered: boolean,
-    active: boolean,
-    loading: boolean,
-    disabled: boolean,
+    read hovered: boolean,
+    read active: boolean,
+    read loading: boolean,
+    read disabled: boolean,
 }
+export type ButtonStyleState = "original" | "hovered" | "active" | "loading" | "disabled"
 export type ButtonImpl = {
     __index: ButtonImpl,
     state: State,
@@ -73,12 +72,7 @@ export type ButtonImpl = {
     silence: (Button) -> Button,
     unSilence: (Button) -> Button,
     style: (Button, ButtonStyle, number) -> (),
-    updateStyle: (
-        Button,
-        "original" | "hovered" | "active" | "loading" | "disabled",
-        string,
-        any
-    ) -> (),
+    updateStyle: (Button, ButtonStyleState, string, any) -> (),
     determinePropertyValueDuringState: (Button, string, ButtonVisualState) -> (),
     getVisualState: (Button) -> ButtonVisualState,
     visualStateChanged: (Button, number?) -> (),
@@ -119,13 +113,7 @@ export type Button = typeof(setmetatable(
         keybinds: { [Enum.KeyCode]: Keybind },
         silenced: boolean,
         stylingEnabled: boolean,
-        styles: {
-            original: ButtonStyle,
-            hovered: ButtonStyle,
-            active: ButtonStyle,
-            loading: ButtonStyle,
-            disabled: ButtonStyle,
-        },
+        styles: { [string]: ButtonStyle }, -- keyed by ButtonStyleState
         mouseHoveredIcon: string?, -- nil = don't set, default = "pointer"
         customHitbox: ButtonHitbox?,
         _previousVisualState: ButtonVisualState,

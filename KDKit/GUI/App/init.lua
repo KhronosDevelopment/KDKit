@@ -1,4 +1,3 @@
---!strict
 local UserInputService = game:GetService("UserInputService")
 
 local Preload = require(script.Parent.Parent:WaitForChild("Preload"))
@@ -14,8 +13,8 @@ export type App = T.App
 export type Page = T.Page
 export type Transition = T.Transition
 
-local App: AppImpl = {
-    folder = game.Players.LocalPlayer:WaitForChild("PlayerGui"),
+local App = {
+    folder = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui"),
     nextDisplayOrder = 0,
     appsLoadingPages = {},
 } :: AppImpl
@@ -31,7 +30,7 @@ function App.loadPage(module)
             continue
         end
 
-        return app :: App, app.pages[module.Name] :: Page
+        return app, app.pages[module.Name]
     end
 
     error(("[KDKit.GUI.App] No app found for script '%s'."):format(module:GetFullName()))
@@ -71,11 +70,10 @@ function App.new(src)
 
     Preload.ensureDescendants(self.src)
 
-    for _, pageInstance in
-        Utils.sort(self.src:GetChildren(), function(pageInstance): { number | string }
-            return { if pageInstance.Name == "home" then 0 else 1, pageInstance.Name }
-        end)
-    do
+    local pageInstances = Utils.sort(self.src:GetChildren(), function(pageInstance: Instance): { number | string }
+        return { if pageInstance.Name == "home" then 0 else 1, pageInstance.Name }
+    end)
+    for _, pageInstance in pageInstances do
         if not pageInstance:IsA("ModuleScript") then
             -- not actually a page instance
             continue
@@ -191,7 +189,7 @@ function App:rawDoPageTransition(transition)
         error("[KDKit.GUI.App] Cannot rawDoPageTransition with missing `from` or `to`!")
     end
 
-    return self.mutex:lock(function(unlock)
+    self.mutex:lock(function(unlock)
         transition.from:rawClose(transition)
         return Utils.ensure(function(failedToOpenNextPage, openNextPageTraceback)
             if failedToOpenNextPage then

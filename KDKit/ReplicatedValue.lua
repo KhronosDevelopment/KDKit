@@ -1,5 +1,3 @@
---!strict
-
 --[[
     A dead-simple way to replicate complicated data to clients in real time.
     WARNING: This uses remote events to send data, so if tables aren't array-like
@@ -97,7 +95,7 @@ type ReplicatedValueImpl = {
     subscribe: (ReplicatedValue, Player) -> (), -- server only
     unsubscribe: (ReplicatedValue, Player) -> (), -- server only
     publishUpdateToSubscriber: (ReplicatedValue, Player, Path, any) -> (), -- server only
-    listen: (ReplicatedValue, PathLike, (any) -> (), any?) -> { Disconnect: () -> () },
+    listen: (ReplicatedValue, PathLike, (any) -> (), any?) -> { Disconnect: (any) -> () },
     clean: (ReplicatedValue) -> (),
 }
 
@@ -114,7 +112,7 @@ export type ReplicatedValue = typeof(setmetatable(
     {} :: ReplicatedValueImpl
 ))
 
-local ReplicatedValue: ReplicatedValueImpl = {
+local ReplicatedValue = {
     map = {},
     pendingSubscribers = {},
 } :: ReplicatedValueImpl
@@ -128,7 +126,7 @@ if IS_SERVER then
     Instance.new("RemoteEvent", ReplicatedValue.remotesFolder).Name = "unsubscribe"
     Instance.new("RemoteEvent", ReplicatedValue.remotesFolder).Name = "update"
 else
-    ReplicatedValue.remotesFolder = ReplicatedStorage:WaitForChild("_KDKit.ReplicatedValue.Remotes")
+    ReplicatedValue.remotesFolder = ReplicatedStorage:WaitForChild("_KDKit.ReplicatedValue.Remotes") :: Folder
 end
 
 ReplicatedValue.remotes = {
@@ -421,11 +419,11 @@ if IS_SERVER then
         return self:receiveNewValueAt(value, path, true)
     end
 
-    ReplicatedValue.remotes.subscribe.OnServerEvent:Connect(function(player: Player, dirtyKey: any)
+    ReplicatedValue.remotes.subscribe.OnServerEvent:Connect(function(player: Player, dirtyKey: unknown)
         if typeof(dirtyKey) ~= "string" then
             return
         end
-        local key: string = dirtyKey
+        local key = dirtyKey
 
         local rv = ReplicatedValue.map[key]
         if not rv then
@@ -435,11 +433,11 @@ if IS_SERVER then
         rv:subscribe(player)
     end)
 
-    ReplicatedValue.remotes.unsubscribe.OnServerEvent:Connect(function(player: Player, dirtyKey: any)
+    ReplicatedValue.remotes.unsubscribe.OnServerEvent:Connect(function(player: Player, dirtyKey: unknown)
         if typeof(dirtyKey) ~= "string" then
             return
         end
-        local key: string = dirtyKey
+        local key = dirtyKey
 
         local rv = ReplicatedValue.map[key]
         if not rv then

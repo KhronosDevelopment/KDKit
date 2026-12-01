@@ -1,11 +1,9 @@
---!strict
-
 local Utils = require(script.Parent.Parent:WaitForChild("Utils"))
 local Requests = require(script.Parent.Parent:WaitForChild("Requests"))
 local Crypto = require(script.Parent.Parent:WaitForChild("Cryptography"))
 
 export type JsonValue = boolean | number | string
-export type JsonValueL = JsonValue | { JsonValue }
+export type JsonValueL = JsonValue | { read [number]: JsonValueL } | { read [string]: JsonValueL }
 
 type EventProperties = {
     ["$insert_id"]: string, -- a randomly generated UUID representing *this* event
@@ -45,7 +43,7 @@ export type HttpClient = typeof(setmetatable(
     {} :: HttpClientImpl
 ))
 
-local HttpClient: HttpClientImpl = {} :: HttpClientImpl
+local HttpClient = {} :: HttpClientImpl
 HttpClient.__index = HttpClient
 
 function HttpClient.new(projectToken)
@@ -64,7 +62,7 @@ function HttpClient:import(events)
         params = { strict = "1" },
         headers = { Authorization = self.authHeader },
         json = Utils.map(events, function(e)
-            local properties = Utils.map(e.properties, function<T>(v: T): T
+            local properties = Utils.map(e.properties :: { [string]: JsonValueL }, function(v: JsonValueL): JsonValueL
                 if typeof(v) == "string" then
                     -- mixpanel automatically truncates to 255 chars, so don't bother uploading more
                     return v:sub(1, 255)
@@ -99,8 +97,11 @@ function HttpClient:updateProfiles(profileUpdates)
     local response = Requests.post("https://api.mixpanel.com/engage", {
         -- ip=0: the request comes from the game server, so geolocating it would give every player the server's city
         params = { verbose = "1", ip = "0" },
-        json = Utils.map(profileUpdates, function(p)
-            return Utils.merge(p, { ["$token"] = self.projectToken, ["$distinct_id"] = tostring(p["$distinct_id"]) })
+        json = Utils.map(profileUpdates, function(p: ProfileUpdate): { [string]: any }
+            return Utils.merge(
+                p :: { [string]: any },
+                { ["$token"] = self.projectToken, ["$distinct_id"] = tostring(p["$distinct_id"]) }
+            )
         end),
     })
     response:raiseForStatus()

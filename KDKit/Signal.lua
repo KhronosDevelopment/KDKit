@@ -1,5 +1,3 @@
---!strict
-
 local Utils = require(script.Parent:WaitForChild("Utils"))
 
 export type SignalFn<Arg..., Ret...> = (Arg...) -> Ret...
@@ -8,6 +6,18 @@ export type SignalConnection<Arg..., Ret...> = {
     fn: SignalFn<Arg..., Ret...>,
 }
 export type SignalConnections<Arg..., Ret...> = { [SignalConnection<Arg..., Ret...>]: true }
+
+export type Signal<Arg..., Ret...> = {
+    connections: SignalConnections<Arg..., Ret...>,
+    waiting: { [(Arg...) -> ()]: true },
+    read connect: (Signal<Arg..., Ret...>, SignalFn<Arg..., Ret...>) -> SignalConnection<Arg..., Ret...>,
+    read once: (Signal<Arg..., Ret...>, SignalFn<Arg..., Ret...>) -> SignalConnection<Arg..., Ret...>,
+    read fire: (Signal<Arg..., Ret...>, Arg...) -> (),
+    read invoke: (Signal<Arg..., Ret...>, Arg...) -> { Utils.TryNotRaised<Ret...> },
+    read finishWaiting: (Signal<Arg..., Ret...>, Arg...) -> (),
+    read wait: (Signal<Arg..., Ret...>, number?, number?) -> Arg...,
+    read clean: (Signal<Arg..., Ret...>) -> (),
+}
 
 export type SignalImpl<Arg..., Ret...> = {
     __index: SignalImpl<Arg..., Ret...>,
@@ -21,28 +31,15 @@ export type SignalImpl<Arg..., Ret...> = {
     clean: (Signal<Arg..., Ret...>) -> (),
 }
 
-export type Signal<Arg..., Ret...> = typeof(setmetatable(
-    {} :: {
-        connections: SignalConnections<Arg..., Ret...>,
-        waiting: { [(Arg...) -> ()]: true },
-    },
-    {} :: SignalImpl<Arg..., Ret...>
-))
-
 local Signal = {} :: SignalImpl<...any>
 Signal.__index = Signal
 
-function Signal.new()
-    local self = setmetatable({}, Signal)
-
-    self.connections = {}
-    self.waiting = {}
-
-    return self
+function Signal.new(): Signal<...any>
+    return setmetatable({ connections = {}, waiting = {} }, Signal)
 end
 
 function Signal:connect(fn)
-    local conn
+    local conn: SignalConnection<...any>
     conn = {
         disconnect = function()
             self.connections[conn] = nil

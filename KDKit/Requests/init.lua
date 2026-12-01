@@ -1,5 +1,3 @@
---!strict
-
 local T = require(script:WaitForChild("types"))
 local Url = require(script:WaitForChild("Url"))
 local Request = require(script:WaitForChild("Request"))
@@ -16,7 +14,7 @@ local Requests = {
     Response = Response,
 }
 
-local function makeRequester(method: string): (url: string | Url, options: Options?) -> Response
+local function makeRequester(method: T.HttpMethod): (url: string | Url, options: Options?) -> Response
     return function(url, options)
         return Request.new(url, method, options):perform()
     end

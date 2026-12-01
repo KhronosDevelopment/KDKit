@@ -1,5 +1,3 @@
---!strict
-
 local Mutex = require(script.Parent.Parent.Parent:WaitForChild("Mutex"))
 local Button = require(script.Parent.Parent:WaitForChild("Button"))
 
@@ -50,7 +48,7 @@ export type PageImpl = {
     rawClose: (Page, Transition) -> number,
     afterOpened: (Page, Transition) -> (),
     beforeClosed: (Page, Transition) -> (),
-    cycle: <Arg...>(Page, number, (Arg...) -> (), Arg...) -> { Disconnect: () -> () },
+    cycle: <Arg...>(Page, number, (Arg...) -> (), Arg...) -> { Disconnect: (any) -> () },
 }
 export type Page = typeof(setmetatable(
     {} :: {

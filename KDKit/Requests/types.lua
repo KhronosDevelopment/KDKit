@@ -1,5 +1,3 @@
---!strict
-
 export type UrlImpl = {
     __index: UrlImpl,
     STANDARD_LEGAL_URL_CHARACTERS: { [string]: boolean },
@@ -29,9 +27,12 @@ export type Options = {
     log: boolean?,
 }
 
+export type HttpMethod = "GET" | "HEAD" | "POST" | "PUT" | "DELETE" | "CONNECT" | "OPTIONS" | "TRACE" | "PATCH"
+
+-- must match the engine's HttpService:RequestAsync types exactly
 export type HttpRequestOptions = {
     Url: string | Secret,
-    Method: string,
+    Method: HttpMethod?,
     Headers: { [string]: string | Secret }?,
     Body: string?,
     Compress: Enum.HttpCompression?,
@@ -42,20 +43,20 @@ export type HttpResponseData = {
     StatusCode: number,
     StatusMessage: string,
     Headers: { [string]: string },
-    Body: string,
+    Body: string?,
 }
 
 export type RequestImpl = {
     __index: RequestImpl,
     sentRequests: number,
-    new: (string | Url, string?, Options?) -> Request,
+    new: (string | Url, HttpMethod?, Options?) -> Request,
     render: (Request) -> HttpRequestOptions,
     perform: (Request) -> Response,
 }
 export type Request = typeof(setmetatable(
     {} :: {
         url: Url,
-        method: string,
+        method: HttpMethod,
         options: Options?,
     },
     {} :: RequestImpl

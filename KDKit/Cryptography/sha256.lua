@@ -1,4 +1,3 @@
---!strict
 --!native
 --!optimize 2
 
@@ -77,9 +76,9 @@ local k = {
 
 -- transform a string of bytes in a string of hexadecimal digits
 local function str2hexa(s: string): string
-    return s:gsub(".", function(c)
+    return (s:gsub(".", function(c)
         return ("%02x"):format(c:byte())
-    end)
+    end))
 end
 
 -- transform number 'l' in a big-endian sequence of 'n' bytes

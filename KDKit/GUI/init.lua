@@ -1,5 +1,3 @@
---!strict
-
 local App = require(script:WaitForChild("App"))
 local Button = require(script:WaitForChild("Button"))
 local Animate = require(script:WaitForChild("Animate"))

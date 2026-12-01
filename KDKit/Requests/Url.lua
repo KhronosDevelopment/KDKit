@@ -1,5 +1,3 @@
---!strict
-
 local Utils = require(script.Parent.Parent:WaitForChild("Utils"))
 
 local T = require(script.Parent:WaitForChild("types"))
@@ -7,28 +5,32 @@ local T = require(script.Parent:WaitForChild("types"))
 type Url = T.Url
 type UrlImpl = T.UrlImpl
 
-local Url: UrlImpl = {} :: UrlImpl
+local Url = {} :: UrlImpl
 Url.__index = Url
 Url.STANDARD_LEGAL_URL_CHARACTERS = Utils.mapf(Utils.characters(":-_.!~*'()@=$,;"), function(v, k)
     return v, true
 end)
 
 function Url.encode(str)
-    return str:gsub("([^a-zA-Z0-9])", function(v)
-        if Url.STANDARD_LEGAL_URL_CHARACTERS[v] then
-            return v
-        end
-        if v == " " then
-            return "+"
-        end
-        return ("%%%02X"):format(v:byte())
-    end)
+    return (
+        str:gsub("([^a-zA-Z0-9])", function(v)
+            if Url.STANDARD_LEGAL_URL_CHARACTERS[v] then
+                return v
+            end
+            if v == " " then
+                return "+"
+            end
+            return ("%%%02X"):format(v:byte())
+        end)
+    )
 end
 
 function Url.decode(str)
-    return str:gsub("%%(%x%x)", function(hex)
-        return string.char(tonumber(hex, 16) or 0)
-    end):gsub("+", " ")
+    return (
+        str:gsub("%%(%x%x)", function(hex)
+            return string.char(tonumber(hex, 16) or 0)
+        end):gsub("+", " ")
+    )
 end
 
 function Url.extractUrlParams(url)
@@ -54,7 +56,8 @@ function Url.extractUrlParams(url)
 end
 
 function Url.new(url, extraParams)
-    local path, params: { [string]: string | Secret } = Url.extractUrlParams(url)
+    local path, rawParams = Url.extractUrlParams(url)
+    local params = rawParams :: { [string]: string | Secret }
     if extraParams then
         Utils.imerge(params, extraParams)
     end

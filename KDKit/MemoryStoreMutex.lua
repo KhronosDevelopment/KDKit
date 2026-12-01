@@ -1,11 +1,10 @@
---!strict
 local MemoryStoreService = game:GetService("MemoryStoreService")
 local RunService = game:GetService("RunService")
 
 local Utils = require(script.Parent:WaitForChild("Utils"))
 local KDRandom = require(script.Parent:WaitForChild("Random"))
 
-local STORE
+local STORE: MemoryStoreHashMap? = nil
 if RunService:IsServer() then
     STORE = MemoryStoreService:GetHashMap("_KDKit.MemoryStoreMutex")
 end
@@ -35,21 +34,20 @@ export type MemoryStoreMutex = typeof(setmetatable(
 local MemoryStoreMutex = {} :: MemoryStoreMutexImpl
 MemoryStoreMutex.__index = MemoryStoreMutex
 
-function MemoryStoreMutex.new(name)
-    local self = setmetatable({}, MemoryStoreMutex)
-
-    self.name = name
-    self.uuid = game.JobId .. KDRandom.uuid(16)
-    self.acquiring = false
-    self.acquired = nil
-    self.releasing = false
-
-    return self
+function MemoryStoreMutex.new(name): MemoryStoreMutex
+    return setmetatable({
+        name = name,
+        uuid = game.JobId .. KDRandom.uuid(16),
+        acquiring = false,
+        acquired = nil,
+        releasing = false,
+    }, MemoryStoreMutex)
 end
 
 function MemoryStoreMutex:_tryWrite()
+    local store = assert(STORE, "MemoryStoreMutex is server-only")
     local persistedOwner
-    local s, r = pcall(STORE.UpdateAsync, STORE, self.name, function(ownerUUID: string?): string?
+    local s, r = pcall(store.UpdateAsync, store, self.name, function(ownerUUID: string?): string?
         persistedOwner = ownerUUID
         if persistedOwner and persistedOwner ~= self.uuid then
             return nil
@@ -106,7 +104,8 @@ function MemoryStoreMutex:_write(attempts)
 end
 
 function MemoryStoreMutex:_tryClear()
-    local s, r = pcall(STORE.UpdateAsync, STORE, self.name, function(ownerUUID: string?): string?
+    local store = assert(STORE, "MemoryStoreMutex is server-only")
+    local s, r = pcall(store.UpdateAsync, store, self.name, function(ownerUUID: string?): string?
         if not ownerUUID then
             -- already cleared!
             return nil
@@ -186,7 +185,7 @@ function MemoryStoreMutex:acquire(cbOnReleasingPrematurely)
         error("The acquisition succeeded, but in the meantime `release` was called.")
     end
 
-    local me = assert(self.acquired)
+    local me: { expiry: number }? = assert(self.acquired)
     task.defer(function()
         while task.wait(30) and not self.releasing and self.acquired == me do
             assert(not self.acquiring)

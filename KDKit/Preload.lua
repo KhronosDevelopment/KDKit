@@ -1,5 +1,3 @@
---!strict
-
 --[[
     A group of utility modules based around loading content.
 ]]
@@ -12,7 +10,7 @@ local WARNING_INTERVAL = 5
 -- returns nil if the event did not return in time
 function Preload.waitForEvent(event: RBXScriptSignal, timeout: number): (boolean, any)
     local timeoutAt = os.clock() + timeout
-    local returnValue = nil
+    local returnValue: { any }? = nil
 
     local connection: RBXScriptConnection?
     connection = event:Once(function(...)

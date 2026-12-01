@@ -1,4 +1,3 @@
---!strict
 local HttpService = game:GetService("HttpService")
 
 local Utils = require(script.Parent.Parent:WaitForChild("Utils"))
@@ -8,7 +7,7 @@ local T = require(script.Parent:WaitForChild("types"))
 type Response = T.Response
 type ResponseImpl = T.ResponseImpl
 
-local Response: ResponseImpl = {} :: ResponseImpl
+local Response = {} :: ResponseImpl
 Response.__index = Response
 
 function Response.new(request, data)

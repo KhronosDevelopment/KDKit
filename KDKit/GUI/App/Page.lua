@@ -1,5 +1,3 @@
---!strict
-
 local T = require(script.Parent:WaitForChild("types"))
 local Animate = require(script.Parent.Parent:WaitForChild("Animate"))
 local Button = require(script.Parent.Parent:WaitForChild("Button"))
@@ -8,7 +6,7 @@ local Utils = require(script.Parent.Parent.Parent:WaitForChild("Utils"))
 type PageImpl = T.PageImpl
 export type Page = T.Page
 
-local Page: PageImpl = {
+local Page = {
     TOP_ZINDEX = 100,
     BOTTOM_ZINDEX = 0,
 } :: PageImpl

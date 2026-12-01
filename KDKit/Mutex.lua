@@ -1,5 +1,3 @@
---!strict
-
 --[[
     Pretty standard mutex lock implementation, with a timeout parameter.
 
@@ -52,7 +50,7 @@ export type Mutex = typeof(setmetatable(
     {} :: MutexImpl
 ))
 
-local Mutex: MutexImpl = {} :: MutexImpl
+local Mutex = {} :: MutexImpl
 Mutex.__index = Mutex
 
 function Mutex.new(timeout)

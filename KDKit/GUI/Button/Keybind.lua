@@ -1,4 +1,3 @@
---!strict
 local ContextActionService = game:GetService("ContextActionService")
 
 local Humanize = require(script.Parent.Parent.Parent:WaitForChild("Humanize"))
@@ -8,7 +7,7 @@ local T = require(script.Parent:WaitForChild("types"))
 type KeybindImpl = T.KeybindImpl
 export type Keybind = T.Keybind
 
-local Keybind: KeybindImpl = {
+local Keybind = {
     nextBindId = 0,
 } :: KeybindImpl
 Keybind.__index = Keybind
@@ -17,7 +16,7 @@ function Keybind.parseKeyCode(key)
     if typeof(key) == "EnumItem" and key.EnumType == Enum.KeyCode then
         return key
     elseif typeof(key) == "string" then
-        return Utils.getattr(Enum.KeyCode, Humanize.casing(key, "pascal"))
+        return Utils.getattr(Enum.KeyCode, Humanize.casing(key, "pascal")) :: Enum.KeyCode?
     elseif typeof(key) == "number" then
         return ({
             [0] = Enum.KeyCode.Zero,
@@ -65,8 +64,9 @@ function Keybind:enable()
         return
     end
 
-    self.bind = Keybind.useNextBindString()
-    ContextActionService:BindAction(self.bind, function(_actionName, inputState, _inputObject)
+    local bind = Keybind.useNextBindString()
+    self.bind = bind
+    ContextActionService:BindAction(bind, function(_actionName, inputState, _inputObject)
         if inputState == Enum.UserInputState.Begin then
             self.button:keyDown(self.key)
         elseif inputState == Enum.UserInputState.End then
@@ -74,6 +74,7 @@ function Keybind:enable()
         else -- Cancel
             self.button:deactivateKey(self.key)
         end
+        return nil
     end, false, self.key)
 end
 

@@ -1,5 +1,3 @@
---!strict
-
 local Utils = require(script.Parent:WaitForChild("Utils"))
 
 local KDRandom = {
@@ -171,27 +169,25 @@ function KDRandom.bakeWeightedChooser<K>(options: { [K]: number }, rng: Random?)
 end
 
 function KDRandom.uuid(strlen: number, avoidCollisions: { [string]: any }?, hat: ({ string } | string)?): string
+    local chars: { string }
     if hat == nil then
-        hat = UUID_HAT
+        chars = UUID_HAT
     else
-        if type(hat) == "string" then
-            hat = Utils.characters(hat)
-        end
-
-        assert(next(hat), "cannot use empty hat for uuid generation")
+        chars = if type(hat) == "string" then Utils.characters(hat) else hat
+        assert(next(chars), "cannot use empty hat for uuid generation")
     end
 
     if avoidCollisions == nil then
-        local output = table.create(strlen)
+        local output = table.create(strlen) :: { string }
         for i = 1, strlen do
-            table.insert(output, KDRandom.linearChoice(hat :: { string }))
+            table.insert(output, KDRandom.linearChoice(chars))
         end
         return table.concat(output)
     else
         local output
         while true do
             for try = 1, 5 do
-                output = KDRandom.uuid(strlen, nil, hat)
+                output = KDRandom.uuid(strlen, nil, chars)
                 if avoidCollisions[output] == nil then
                     return output
                 end

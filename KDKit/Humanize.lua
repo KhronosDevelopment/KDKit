@@ -1,4 +1,3 @@
---!strict
 local RunService = game:GetService("RunService")
 
 local Utils = require(script.Parent:WaitForChild("Utils"))
@@ -16,7 +15,7 @@ local Humanize = {
             separator = " ",
         },
         sentence = {
-            transformer = function(word, index)
+            transformer = function(word: string, index: number): string
                 if index == 0 then
                     return word:sub(1, 1):upper() .. word:sub(2):lower()
                 else
@@ -26,19 +25,19 @@ local Humanize = {
             separator = " ",
         },
         title = {
-            transformer = function(word)
+            transformer = function(word: string): string
                 return word:sub(1, 1):upper() .. word:sub(2):lower()
             end,
             separator = " ",
         },
         pascal = {
-            transformer = function(word)
+            transformer = function(word: string): string
                 return word:sub(1, 1):upper() .. word:sub(2):lower()
             end,
             separator = "",
         },
         camel = {
-            transformer = function(word, index)
+            transformer = function(word: string, index: number): string
                 if index == 1 then
                     return word:lower()
                 else
@@ -232,7 +231,7 @@ Humanize.IRREGULAR_NOUNS_SINGULARIZATION = Utils.invert(Humanize.IRREGULAR_NOUNS
     ```
 --]]
 function Humanize.detectCasingAndExtractWords(text: string): { string }
-    local words = table.create(16)
+    local words = table.create(16) :: { string }
 
     local wordStartedAt: number? = nil
     local previousCharacterIsLetter = false
@@ -341,7 +340,7 @@ function Humanize.list(array: { string }, maxItems: number?, name: string?)
         name = name or "item"
         local extra = n - maxItems
         local show = math.min(maxItems, n)
-        local items = table.create(show + 1)
+        local items = table.create(show + 1) :: { string }
 
         for i = 1, show do
             local v = array[i]
@@ -353,7 +352,7 @@ function Humanize.list(array: { string }, maxItems: number?, name: string?)
         end
 
         if extra > 0 then
-            table.insert(items, ("and %d other %s"):format(extra, Humanize.plural(name :: string, extra)))
+            table.insert(items, ("and %d other %s"):format(extra, Humanize.plural(name, extra)))
         else
             items[n] = "and " .. items[n]
         end
@@ -449,8 +448,7 @@ function Humanize.timeDelta(seconds: number, short: boolean?): string
     local sign = seconds < 0 and "-" or ""
     seconds = math.abs(seconds)
 
-    local value
-    local unit
+    local value: number, unit: TimeUnit
     for _, unitOption in Humanize.TIME_UNITS do
         unit = unitOption
         value = math.floor(seconds / unit.seconds)
@@ -784,9 +782,9 @@ end
     ```
 --]]
 function Humanize.hex(string: string): string
-    return string:gsub(".", function(c)
+    return (string:gsub(".", function(c)
         return ("%02X"):format(c:byte())
-    end)
+    end))
 end
 
 --[[
@@ -797,9 +795,9 @@ end
     ```
 --]]
 function Humanize.unhex(hex: string): string
-    return hex:gsub("..", function(h)
+    return (hex:gsub("..", function(h)
         return string.char(tonumber(h, 16) or 0)
-    end)
+    end))
 end
 
 --[[
