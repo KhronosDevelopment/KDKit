@@ -550,12 +550,13 @@ function Humanize.plural(word: string, count: number?, skipAlreadyPluralCheck: b
     end
 
     local ending = "s"
+    local lower = word:lower()
     if
-        Utils.endsWith(word, "s")
-        or Utils.endsWith(word, "sh")
-        or Utils.endsWith(word, "ch")
-        or Utils.endsWith(word, "z")
-        or Utils.endsWith(word, "x")
+        Utils.endsWith(lower, "s")
+        or Utils.endsWith(lower, "sh")
+        or Utils.endsWith(lower, "ch")
+        or Utils.endsWith(lower, "z")
+        or Utils.endsWith(lower, "x")
     then
         ending = "es"
     end
