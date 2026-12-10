@@ -87,6 +87,42 @@ describe("Maid", function()
             expect(#warnings).toBe(0)
         end)
 
+        it("cleans every task, including ones given by cleanups during the clean", function()
+            local maid = Maid.new()
+            local originals: { typeof(counter()) } = {}
+            local added: { typeof(counter()) } = {}
+            local cleaned = 0
+            for i = 1, 256 do
+                local c = counter()
+                originals[i] = c
+                maid:give(function()
+                    c.fn()
+                    cleaned += 1
+                    if cleaned == 128 then
+                        for j = 1, 16 do
+                            added[j] = counter()
+                            maid:give(added[j].fn)
+                        end
+                    end
+                end)
+            end
+
+            maid:clean()
+
+            local missed = 0
+            for _, c in originals do
+                if c.n ~= 1 then
+                    missed += 1
+                end
+            end
+            expect(missed).toBe(0)
+            expect(#added).toBe(16)
+            for _, c in added do
+                expect(c.n).toBe(1)
+            end
+            expect(next(maid.tasks)).toBeNil()
+        end)
+
         it("cleans only the given task when one is passed", function()
             local maid = Maid.new()
             local a, b = counter(), counter()
