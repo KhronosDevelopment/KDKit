@@ -395,10 +395,11 @@ function Humanize.timestamp(unixTimestamp: number, format: string?, addTimezone:
     local str = os.date(format or "%Y-%m-%d %I:%M:%S %p", unixTimestamp)
 
     if addTimezone then
-        str ..= " " .. Humanize.casing(
-            os.date("%Z"), -- ex: "Pacific Daylight Time"
-            "upper_acronym"
-        )
+        local zone = os.date("%Z") -- ex: "Pacific Daylight Time" or "UTC"
+        if zone:find("%s") then
+            zone = Humanize.casing(zone, "upperAcronym")
+        end
+        str ..= " " .. zone
     end
 
     return str
