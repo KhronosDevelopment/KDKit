@@ -242,6 +242,21 @@ describe("plural", function()
         expect(Humanize.plural("kitchen knife")).toBe("kitchen knives")
     end)
 
+    it("keeps trailing punctuation after the plural", function()
+        expect(Humanize.plural("apple!")).toBe("apples!")
+        expect(Humanize.plural("(wolf)", 3)).toBe("(wolves)")
+        expect(Humanize.plural("Wooden Box?")).toBe("Wooden Boxes?")
+        expect(Humanize.plural("apples!")).toBe("apples!")
+        expect(Humanize.plural("Ghastly Seed (2025)")).toBe("Ghastly Seeds (2025)")
+    end)
+
+    it("keeps digits attached to the last word", function()
+        expect(Humanize.plural("MP3")).toBe("MP3S")
+        expect(Humanize.plural("Sawmill Mk2")).toBe("Sawmill Mk2s")
+        expect(Humanize.plural("Box2")).toBe("Box2s")
+        expect(Humanize.plural("2x4", 3)).toBe("2x4s")
+    end)
+
     it("does not pluralize twice", function()
         for _, word in { "items", "knives", "children", "people", "boxes", "cities", "Wooden Boxes" } do
             expect(Humanize.isPlural(word)).toBe(true)
