@@ -479,7 +479,7 @@ function Utils.repr(
 
     if tableIndent == nil or tableIndent == true then
         tableIndent = "  "
-    else
+    elseif tableIndent == false then
         tableIndent = nil
     end
     assert(tableIndent == nil or type(tableIndent) == "string")
@@ -534,7 +534,7 @@ function Utils.repr(
                 )
                 if tableIndent then
                     part = (tableIndent :: string) .. part
-                    part = part:gsub("\n", "\n" .. (tableIndent :: string))
+                    part = part:gsub("\n", "\n" .. (tableIndent :: string):gsub("%%", "%%%%"))
                 end
                 table.insert(parts, part)
                 n += 1

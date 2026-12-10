@@ -718,6 +718,13 @@ describe("repr and serialization", function()
         expect(Utils.repr({})).toBe("{}")
     end)
 
+    it("indents nested tables at every level with the given indent string", function()
+        expect(Utils.repr({ { { 1 } } })).toBe("{\n  [1] = {\n    [1] = {\n      [1] = 1,\n    },\n  },\n}")
+        expect(Utils.repr({ 1 }, nil, nil, "\t")).toBe("{\n\t[1] = 1,\n}")
+        expect(Utils.repr({ { 1 } }, nil, nil, "\t")).toBe("{\n\t[1] = {\n\t\t[1] = 1,\n\t},\n}")
+        expect(Utils.repr({ { 1 } }, nil, nil, "% ")).toBe("{\n% [1] = {\n% % [1] = 1,\n% },\n}")
+    end)
+
     it("limits depth and verbosity and detects cycles", function()
         local long = {}
         for i = 1, 20 do
