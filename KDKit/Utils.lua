@@ -1662,7 +1662,7 @@ end
 function Utils.indent(str: string, using: string?): string
     using = using or "    "
     assert(using)
-    return using .. str:gsub("\n", "\n" .. using)
+    return using .. str:gsub("\n", "\n" .. using:gsub("%%", "%%%%"))
 end
 
 --[[

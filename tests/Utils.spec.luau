@@ -108,6 +108,12 @@ describe("strings", function()
         expect(Utils.indent("a\n\nb", "| ")).toBe("| a\n| \n| b")
         expect(Utils.indent("", "> ")).toBe("> ")
     end)
+
+    it("indents with strings containing percent signs literally", function()
+        expect(Utils.indent("a\nb", "% ")).toBe("% a\n% b")
+        expect(Utils.indent("a\nb", "%1")).toBe("%1a\n%1b")
+        expect(Utils.indent("a\nb", "%%")).toBe("%%a\n%%b")
+    end)
 end)
 
 describe("collections", function()
