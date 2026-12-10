@@ -35,6 +35,15 @@ for _, word in {"item", "knife", "Option", "LIST"} do
 end
 ```
 
+### Starting KDKit
+
+Requiring KDKit does no work: no instances, connections or threads are created, so it can be required anywhere, including Studio's Edit mode. Call `KDKit.start()` exactly once on the server and once on the client, at boot, before anything uses `Time`, `ReplicatedValue`, `GUI.Button`, `Assembly` or `MemoryStoreMutex` (they error until then). On the client, `start()` yields until the server's remotes have replicated. Other scripts that may run before the boot script can call `KDKit.waitForStart()`.
+
+```lua
+local KDKit = require(ReplicatedStorage:WaitForChild("KDKit"))
+KDKit.start()
+```
+
 ## Features
 
 KDKit is comprised of mostly-separable unique modules. Each module contains its own documentation (some better than others). A brief summary of each module is provided here:
