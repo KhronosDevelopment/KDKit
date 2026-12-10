@@ -577,7 +577,8 @@ function Utils.repr(
     elseif tx == "EnumItem" then
         return tostring(x)
     elseif tx == "Enum" then
-        return ("Enum.%s"):format(x)
+        local name = tostring(x)
+        return if Utils.startsWith(name, "Enum.") then name else "Enum." .. name
     elseif tx == "Instance" then
         return ("<Instance.%s> %s"):format(x.ClassName, x:GetFullName())
     else

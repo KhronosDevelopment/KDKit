@@ -706,6 +706,12 @@ describe("repr and serialization", function()
         expect(Utils.repr(2 ^ 63 - 1024)).toBe("9223372036854774784")
     end)
 
+    it("represents Enum types by name", function()
+        expect(Utils.repr(Enum.Material)).toBe("Enum.Material")
+        local HttpService = game:GetService("HttpService")
+        expect(HttpService:JSONDecode(Utils.safeJSONEncode({ Enum.Material }))).toEqual({ "Enum.Material" })
+    end)
+
     it("represents flat tables inline or indented", function()
         expect(Utils.repr({ "a", 2 }, nil, nil, false)).toBe("{ [1] = 'a', [2] = 2 }")
         expect(Utils.repr({ "a" })).toBe("{\n  [1] = 'a',\n}")
