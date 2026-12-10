@@ -722,6 +722,10 @@ function Humanize.money(number: number, noCents: boolean?, unit: string?): strin
 end
 
 --[[
+    Shortens a number to a few significant figures and a suffix (k, M, B, T, then E15, E18, ...). Options:
+        - sigFigs (3)                : how many significant figures to keep
+        - removeTrailingZeros (true) : should redundant zeros after the radix get removed? (e.g. 1.50k vs 1.5k)
+        - separator ("")             : placed between the number and its suffix
     ```lua
     Humanize.hugeNumber(1.23456789, {}) -> "1.23"
     Humanize.hugeNumber(12.3456789, {}) -> "12.3"
@@ -738,6 +742,12 @@ end
     Humanize.hugeNumber(1234.56e9, {}) -> "1.23T"
     Humanize.hugeNumber(12345.6e9, {}) -> "12.3T"
     Humanize.hugeNumber(123456.e9, {}) -> "123T"
+    Humanize.hugeNumber(0.012345, {}) -> "0.0123"
+    Humanize.hugeNumber(0.5, {}) -> "0.5"
+    Humanize.hugeNumber(12345, { sigFigs = 1 }) -> "10k"
+    Humanize.hugeNumber(1500, { removeTrailingZeros = false }) -> "1.50k"
+    Humanize.hugeNumber(0.5, { removeTrailingZeros = false }) -> "0.500"
+    Humanize.hugeNumber(1500, { separator = " " }) -> "1.5 k"
     ```
 --]]
 local SUFFIXES = { "", "k", "M", "B", "T" }
@@ -761,7 +771,7 @@ function Humanize.hugeNumber(
             .. Humanize.number(number, {
                 addCommas = false,
                 decimalPlaces = (options.sigFigs or 3) - log - 1,
-                removeTrailingZeros = options.removeTrailingZeros or false,
+                removeTrailingZeros = options.removeTrailingZeros,
             })
     end
 
