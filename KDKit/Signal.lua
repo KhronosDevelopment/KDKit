@@ -123,6 +123,7 @@ function Signal:wait(timeout, warnAfter)
 
         now = os.clock()
         if now >= timeoutAt then
+            self.waiting[fn] = nil
             error("Signal wait timed out.")
         elseif now >= warnAt then
             warn(
