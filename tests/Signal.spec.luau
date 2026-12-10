@@ -212,6 +212,18 @@ describe("Signal", function()
             expect(results[3]).toBe(3)
         end)
 
+        it("returns trailing nils from the fire", function()
+            local s = Signal.new()
+            local w = pending(function()
+                return s:wait(NEVER)
+            end)
+            settle()
+            s:fire(1, nil)
+            waitFor(w)
+            expect(w.ok).toBe(true)
+            expect(w.results).toEqual({ n = 2, 1 })
+        end)
+
         it("resumes every waiter on one fire, and later waits need a later fire", function()
             local s = Signal.new()
             local waiters = {}
