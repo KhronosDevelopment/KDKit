@@ -493,8 +493,10 @@ function Utils.repr(
     if tx == "string" then
         return ("'%s'"):format(x)
     elseif tx == "number" then
-        if x % 1 == 0 then
+        if x % 1 == 0 and x >= -2 ^ 63 and x < 2 ^ 63 then
             return ("%d"):format(x)
+        elseif x % 1 == 0 then
+            return tostring(x)
         else
             return ("%g"):format(x)
         end
