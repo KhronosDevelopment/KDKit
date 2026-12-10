@@ -420,6 +420,26 @@ describe("compare", function()
         expect(Utils.compare({ 1, { 2 } }, { 1, { 2, 0 } })).toBe(-1)
     end)
 
+    it("refuses tables with keys outside the array part, since records have no order", function()
+        local refused = "compare can only order arrays"
+        expect(function()
+            Utils.compare({ kind = "a" }, { kind = "b" })
+        end).toThrow(refused)
+        expect(function()
+            Utils.compare({ 1, 2 }, { 1, 2, n = 2 })
+        end).toThrow(refused)
+        expect(function()
+            Utils.compare({ 1, { size = 1 } }, { 1, { size = 2 } })
+        end).toThrow(refused)
+        expect(function()
+            Utils.sort({ "x", "y" }, function(v: string): any
+                return { name = v }
+            end)
+        end).toThrow(refused)
+        local holey: { any } = { 0, nil, "title" }
+        expect(Utils.compare(holey, { 0, nil, "z" } :: { any })).toBe(-1)
+    end)
+
     it("orders mismatched types by type name when the left type name is greater", function()
         expect(Utils.compare("a", 1)).toBe(1)
         expect(Utils.compare({}, 1)).toBe(1)

@@ -1243,7 +1243,7 @@ end
     If both `a` and `b` are arrays,  corresponding elements are compared
     in order until a tie is broken, and a shorter array that ties with the
     start of a longer one comes first. (similar to tuple comparison in Python)
-    Keys outside the array part are ignored.
+    A table with any key outside 1..#t is an error: records have no order.
     ```lua
     Utils.compare(5, 10) -> -1
     Utils.compare(10, 10) -> 0
@@ -1255,11 +1255,24 @@ end
     Utils.compare({ "a" }, { "a", "b" }) -> -1
     ```
 --]]
+local function assertOrderable(t: { [any]: any }, n: number)
+    for k in t do
+        if type(k) ~= "number" or k < 1 or k > n or k % 1 ~= 0 then
+            error(
+                ("[KDKit.Utils] compare can only order arrays, but got a table with the key %s"):format(Utils.repr(k)),
+                3
+            )
+        end
+    end
+end
+
 function Utils.compare(a: any, b: any): number
     if a == b then
         return 0
     elseif type(a) == "table" and type(b) == "table" then
         local na, nb = #a, #b
+        assertOrderable(a, na)
+        assertOrderable(b, nb)
         for i = 1, math.min(na, nb) do
             local c = Utils.compare(a[i], b[i])
             if c ~= 0 then
