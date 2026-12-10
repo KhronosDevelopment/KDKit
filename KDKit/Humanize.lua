@@ -680,14 +680,15 @@ end
 
 --[[
     Formats a number which represents money. Always rounds towards 0.
-    You may specify whether or not you want to include cents (default: yes) and optionally a unit (default: none).
+    You may specify whether or not you want to include cents (default: yes, but omitted when zero) and optionally a unit (default: none).
     ```lua
-    "$" .. Humanize.money(1) -> "$1.00"
+    "$" .. Humanize.money(1) -> "$1"
+    "$" .. Humanize.money(1.5) -> "$1.50"
     "$" .. Humanize.money(15.8277) -> "$15.82"
     Humanize.money(25.87, true) -> "25"
     Humanize.money(13, true) -> "13"
     Humanize.money(5, true, "dollar") -> "5 dollars"
-    Humanize.money(3, true, "gem") -> "5 gems"
+    Humanize.money(3, true, "gem") -> "3 gems"
     Humanize.money(85.98, false, "pound") -> "85.98 pounds"
     ```
 --]]
