@@ -786,6 +786,8 @@ end
 --[[
     Returns a *deep copy* of the table, which is guaranteed to be generally serializable, while losing as little information as possible.
     Specifically designed to be serialized via JSON.
+    A stringified key that collides with another key gets a " (2)", " (3)", ... suffix,
+    so `{ [1] = "a", ["1"] = "b" }` becomes `{ ["1"] = "b", ["1 (2)"] = "a" }`.
     ```lua
     Utils.makeSerializable({ "hi", true, workspace.MyPart, Enum.Material.Wood, { "sub table", value = 123 } })
      -> { "hi", true, "<Instance.Part> Workspace.MyPart", "Enum.Material.Wood", { ["1"] = "sub table", value = 123 } }
@@ -802,7 +804,7 @@ function Utils.makeSerializable(tab: any, alreadySeen: { [{ any }]: boolean }?):
     assert(alreadySeen)
 
     local isLinearArray = Utils.isLinearArray(tab)
-    local copy = table.create(if isLinearArray then #tab else 16)
+    local copy: { [any]: any } = table.create(if isLinearArray then #tab else 16)
 
     if alreadySeen[tab] then
         return "<cyclic table detected> " .. tostring(tab)
@@ -815,7 +817,13 @@ function Utils.makeSerializable(tab: any, alreadySeen: { [{ any }]: boolean }?):
         -- If the table can be represented as an array (with continuous increasing integer keys)
         -- then do so. Otherwise, stringify all of the keys and go full hashmap.
         if not isLinearArray and type(key) ~= "string" then
-            key = Utils.repr(key)
+            local name = Utils.repr(key)
+            key = name
+            local n = 1
+            while copy[key] ~= nil or rawget(tab, key) ~= nil do
+                n += 1
+                key = ("%s (%d)"):format(name, n)
+            end
         end
 
         -- values must be primitive or serializable tables

@@ -765,6 +765,18 @@ describe("repr and serialization", function()
         expect(Utils.startsWith(out.f, "<Unrepresentable type `function`>")).toBe(true)
     end)
 
+    it("makeSerializable keeps every entry when stringified keys collide", function()
+        expect(Utils.makeSerializable({ [1] = "int", ["1"] = "str" })).toEqual({ ["1"] = "str", ["1 (2)"] = "int" })
+        expect(Utils.makeSerializable({ [true] = 1, ["true"] = 2, ["true (2)"] = 3 })).toEqual({
+            ["true"] = 2,
+            ["true (2)"] = 3,
+            ["true (3)"] = 1,
+        })
+        local out = Utils.makeSerializable({ [{}] = 1, [{}] = 2 }) :: { [string]: number }
+        expect(sorted(Utils.keys(out))).toEqual({ "{}", "{} (2)" })
+        expect(sorted(Utils.values(out))).toEqual({ 1, 2 })
+    end)
+
     it("makeSerializable copies, breaks cycles and still serializes shared tables twice", function()
         local inner = { 1, 2 }
         local cyclic: any = { a = inner, b = inner }
