@@ -1,6 +1,6 @@
 local RunService = game:GetService("RunService")
 
-local Utils = require(script.Parent:WaitForChild("Utils"))
+local Utils = require("./Utils")
 
 --[[
     Humans are unpredictable and like to read data in comfortable formats. This module contains utilities to navigate

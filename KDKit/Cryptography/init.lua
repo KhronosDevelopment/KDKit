@@ -1,4 +1,4 @@
 return {
-    base64 = require(script:WaitForChild("base64")),
-    sha256 = require(script:WaitForChild("sha256")),
+    base64 = require("@self/base64"),
+    sha256 = require("@self/sha256"),
 }
