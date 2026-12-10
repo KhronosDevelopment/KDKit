@@ -88,6 +88,12 @@ describe("list", function()
         expect(Humanize.list({ "a", "b", "c" }, 10)).toBe("a, b, and c")
     end)
 
+    it("does not prefix a lone item with and when maxItems is given", function()
+        expect(Humanize.list({ "x" }, 3)).toBe("x")
+        expect(Humanize.list({}, 3)).toBe("")
+        expect(Humanize.list({ "x" }, 1)).toBe("x")
+    end)
+
     it("rejects tables that are not linear arrays", function()
         expect(function()
             Humanize.list({ a = "x" } :: any)
