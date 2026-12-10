@@ -1221,6 +1221,7 @@ end
         1 if a > b
         and when their types don't match:
         1 if a == nil and b ~= nil
+        -1 if a ~= nil and b == nil
         1 if type(a) > type(b)
     If both `a` and `b` are arrays,  corresponding elements are compared
     in order until a tie is broken. (similar to tuple comparison in Python)
@@ -1249,6 +1250,8 @@ function Utils.compare(a: any, b: any): number
         return 0
     elseif a == nil then
         return 1 -- nil comes last in ascending sort
+    elseif b == nil then
+        return -1
     elseif type(a) > type(b) then
         return 1
     elseif a < b then

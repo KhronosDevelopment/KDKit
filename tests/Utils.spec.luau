@@ -409,6 +409,14 @@ describe("compare", function()
         expect(Utils.compare("a", 1)).toBe(1)
         expect(Utils.compare({}, 1)).toBe(1)
     end)
+
+    it("orders nil after every other value from either side", function()
+        expect(Utils.compare(nil, 5)).toBe(1)
+        expect(Utils.compare(5, nil)).toBe(-1)
+        expect(Utils.compare(nil, "a")).toBe(1)
+        expect(Utils.compare("a", nil)).toBe(-1)
+        expect(Utils.compare(nil, nil)).toBe(0)
+    end)
 end)
 
 describe("sorting and searching", function()
@@ -439,6 +447,18 @@ describe("sorting and searching", function()
             return { p.team, p.name }
         end, true)
         expect(Utils.map(desc, "name" :: any)).toEqual({ "cy", "bo", "di", "al" })
+    end)
+
+    it("sorts values whose key is nil last", function()
+        local function skipMultiplesOfThree(v: number): number?
+            if v % 3 == 0 then
+                return nil
+            end
+            return v
+        end
+        local out = Utils.sort({ 5, 4, 3, 2, 1, 0, 9, 8, 7, 6 }, skipMultiplesOfThree)
+        expect(table.move(out, 1, 6, 1, {})).toEqual({ 1, 2, 4, 5, 7, 8 })
+        expect(sorted(table.move(out, 7, 10, 1, {}))).toEqual({ 0, 3, 6, 9 })
     end)
 
     it("sort agrees with table.sort on every short sequence and on long sequences with duplicates", function()
