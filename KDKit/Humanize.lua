@@ -673,6 +673,10 @@ function Humanize.integer(number: number): string
     return Humanize.number(number, { addCommas = true, decimalPlaces = 0 })
 end
 
+local function truncate(number: number): number
+    return (if number < 0 then math.ceil(number) else math.floor(number)) + 0 -- + 0 turns -0 into 0
+end
+
 --[[
     Formats a number which represents money. Always rounds towards 0.
     You may specify whether or not you want to include cents (default: yes) and optionally a unit (default: none).
@@ -688,14 +692,14 @@ end
 --]]
 function Humanize.money(number: number, noCents: boolean?, unit: string?): string
     if noCents then
-        number = math.floor(number)
+        number = truncate(number)
     else
         local cents = number * 100
         local nearest = math.round(cents)
         if math.abs(cents - nearest) <= math.abs(cents) * 1e-12 then
             cents = nearest
         end
-        number = math.floor(cents) / 100
+        number = truncate(cents) / 100
     end
 
     local result, _ = Humanize.number(number, {
