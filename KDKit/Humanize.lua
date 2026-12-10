@@ -750,6 +750,10 @@ function Humanize.hugeNumber(
     end
 
     local log = math.floor(math.log10(number))
+    local rounded = tonumber(("%." .. math.max((options.sigFigs or 3) - 1, 0) .. "e"):format(number)) :: number
+    if rounded >= 10 ^ (log + 1) then
+        log += 1
+    end
     if log < 0 then
         return (if negative then "-" else "")
             .. Humanize.number(number, {
