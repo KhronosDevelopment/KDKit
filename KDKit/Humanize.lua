@@ -101,119 +101,7 @@ local Humanize = {
             name = "second",
         },
     } :: { TimeUnit },
-    IRREGULAR_NOUNS_PLURALIZATION = {
-        -- Based on this list, from an American perspective: http://www.esldesk.com/vocabulary/irregular-nouns
-        -- There are a couple of words that have different plural versions depending on the context (i.e. "There are 10 fish in my aquarium." and "I caught 2 fishes today, 15 salmon and 10 tuna.")
-        -- and for those words, I just went with what seemed more "generally appropriate". I marked those words as "overgeneralized".
-        addendum = "addenda",
-        alga = "algae",
-        alumna = "alumnae",
-        alumnus = "alumni",
-        analysis = "analyses",
-        antenna = "antennae", -- overgeneralized
-        apparatus = "apparatuses",
-        appendix = "appendices", -- overgeneralized
-        axis = "axes",
-        bacillus = "bacilli",
-        bacterium = "bacteria",
-        basis = "bases",
-        beau = "beaux",
-        bison = "bison",
-        -- buffalo overgeneralized to buffalos by default
-        bureau = "bureaus",
-        bus = "busses",
-        cactus = "cacti", -- overgeneralized
-        calf = "calves",
-        child = "children",
-        corps = "corps",
-        corpus = "corpora", -- overgeneralized
-        crisis = "crises",
-        criterion = "criteria",
-        curriculum = "curricula",
-        datum = "data",
-        deer = "deer",
-        die = "dice",
-        dwarf = "dwarves", -- overgeneralized
-        diagnosis = "diagnoses",
-        echo = "echoes",
-        elf = "elves",
-        ellipsis = "ellipses",
-        embargo = "embargoes",
-        emphasis = "emphases",
-        erratum = "errata",
-        fireman = "firemen",
-        fish = "fish", -- overgeneralized
-        focus = "focuses",
-        foot = "feet",
-        -- formula overgeneralized to formulas by default
-        fungus = "fungi",
-        genus = "genera",
-        goose = "geese",
-        half = "halves",
-        hero = "heroes",
-        hippopotamus = "hippopotami", -- overgeneralized
-        hoof = "hooves", -- overgeneralized
-        hypothesis = "hypotheses",
-        index = "indices", -- overgeneralized
-        knife = "knives",
-        leaf = "leaves",
-        life = "lives",
-        loaf = "loaves",
-        louse = "lice",
-        man = "men",
-        matrix = "matrices",
-        means = "means",
-        medium = "media",
-        memorandum = "memoranda",
-        millennium = "milennia", -- overgeneralized
-        moose = "moose",
-        mosquito = "mosquitoes",
-        mouse = "mice",
-        nebula = "nebulae", -- overgeneralized
-        neurosis = "neuroses",
-        nucleus = "nuclei",
-        oasis = "oases",
-        octopus = "octopi", -- overgeneralized
-        ovum = "ova",
-        ox = "oxen",
-        paralysis = "paralyses",
-        parenthesis = "parentheses",
-        person = "people",
-        phenomenon = "phenomena",
-        potato = "potatoes",
-        radius = "radii", -- overgeneralized
-        scarf = "scarves", -- overgeneralized
-        self = "selves",
-        series = "series",
-        sheep = "sheep",
-        shelf = "shelves",
-        scissors = "scissors",
-        species = "species",
-        stimulus = "stimuli",
-        stratum = "strata",
-        syllabus = "syllabi", -- overgeneralized
-        -- symposium overgeneralized to symposiums by default
-        synthesis = "syntheses",
-        synopsis = "synopses",
-        tableau = "tableaux",
-        that = "those",
-        thesis = "theses",
-        thief = "thieves",
-        this = "these",
-        tomato = "tomatoes",
-        tooth = "teeth",
-        torpedo = "torpedoes",
-        vertebra = "vertebrae",
-        veto = "vetoes",
-        vita = "vitae",
-        watch = "watches",
-        wife = "wives",
-        wolf = "wolves",
-        woman = "women",
-    } :: { [string]: string },
 }
-
-Humanize.IRREGULAR_NOUNS_SINGULARIZATION = Utils.invert(Humanize.IRREGULAR_NOUNS_PLURALIZATION)
 
 --[[
     This function is mostly used internally by Humanize.casing(...) which converts between cases,
@@ -466,109 +354,151 @@ function Humanize.timeDelta(seconds: number, short: boolean?): string
     end
 end
 
---[[
-    Makes a best effort to detect if a phrase is already plural.
-    Used in `Humanize.plural` to prevent double-pluralization
---]]
-function Humanize.isPlural(word: string): boolean
-    do
-        local found, _, lastWord = word:find("([A-Za-z]+)[^A-Za-z]*$")
-        if found and lastWord then
-            word = lastWord
+local function isSpaceByte(byte: number): boolean
+    return byte == 32 or (byte >= 9 and byte <= 13)
+end
+
+local function isLetterByte(byte: number): boolean
+    return (byte >= 65 and byte <= 90) or (byte >= 97 and byte <= 122) or byte >= 128
+end
+
+local function isDigitByte(byte: number): boolean
+    return byte >= 48 and byte <= 57
+end
+
+local TRAILING_PUNCTUATION = { [33] = true, [44] = true, [46] = true, [58] = true, [59] = true, [63] = true }
+local CLOSING_BRACKETS = { [41] = 40, [93] = 91 }
+
+local function qualifiedPhraseEnd(phrase: string): number
+    local finish = #phrase
+    while finish > 0 do
+        local byte = string.byte(phrase, finish)
+        local opener = CLOSING_BRACKETS[byte]
+        if isSpaceByte(byte) or TRAILING_PUNCTUATION[byte] then
+            finish -= 1
+        elseif opener then
+            local depth, i = 0, finish
+            while i > 0 do
+                local b = string.byte(phrase, i)
+                if b == byte then
+                    depth += 1
+                elseif b == opener then
+                    depth -= 1
+                    if depth == 0 then
+                        break
+                    end
+                end
+                i -= 1
+            end
+            repeat
+                i -= 1
+            until i <= 0 or not isSpaceByte(string.byte(phrase, i))
+            if i <= 0 then
+                break
+            end
+            finish = i
+        else
+            local i = finish
+            while i > 0 and not isSpaceByte(string.byte(phrase, i)) do
+                if isLetterByte(string.byte(phrase, i)) then
+                    return finish
+                end
+                i -= 1
+            end
+            finish = i
         end
     end
+    return finish
+end
 
-    word = word:lower()
-
-    if Humanize.IRREGULAR_NOUNS_SINGULARIZATION[word] then
-        return true
+local function lastWordBefore(phrase: string, limit: number): (number?, number?)
+    local last = limit
+    while last > 0 and not isLetterByte(string.byte(phrase, last)) do
+        last -= 1
+    end
+    if last == 0 then
+        return nil, nil
     end
 
-    if
-        word:match("ies$")
-        or word:match("ves$")
-        or word:match("sses$")
-        or word:match("shes$")
-        or word:match("ches$")
-        or word:match("xes$")
-        or word:match("zes$")
-    then
-        return true
+    local start, finish = last, last
+    while start > 1 and isLetterByte(string.byte(phrase, start - 1)) do
+        start -= 1
     end
-
-    -- Generic "...s" plural.
-    --
-    -- Exclude several common singular endings so things like
-    -- "glass", "status", etc. aren't assumed to already be plural.
-    if word:match("s$") and not word:match("ss$") and not word:match("us$") and not word:match("is$") then
-        return true
+    while finish < limit and isDigitByte(string.byte(phrase, finish + 1)) do
+        finish += 1
     end
+    return start, finish
+end
 
-    return false
+local function findNoun(phrase: string): (number?, number?)
+    local limit = qualifiedPhraseEnd(phrase)
+    local core = phrase:sub(1, limit)
+    local hasWordBefore = false
+    local tokenStart, tokenEnd = core:find("%S+")
+    while tokenStart and tokenEnd do
+        local token = core:sub(tokenStart, tokenEnd):lower()
+        if hasWordBefore and (token == "of" or token == "o'") then
+            return lastWordBefore(phrase, tokenStart - 1)
+        end
+        hasWordBefore = hasWordBefore or token:find("[a-z\128-\255]") ~= nil
+        tokenStart, tokenEnd = core:find("%S+", tokenEnd + 1)
+    end
+    return lastWordBefore(phrase, limit)
 end
 
 --[[
-    Pluralizes the provided word, optionally based on a number.
-    Reasonably handles most irregular nouns, like "bus" -> "busses".
+    Pluralizes a phrase, optionally based on a count, and returns `plural` verbatim when it is given.
+
+    The noun is the word before the first "of" / "o'" ("Crate of Eggs" -> "Crates of Eggs"), otherwise the last word
+    (a run of letters, with any digits glued to its end), ignoring trailing whitespace, punctuation, bracketed groups and
+    words without letters, which are all kept after it ("Item 2" -> "Items 2", "Log (Oak)" -> "Logs (Oak)").
+    The noun gets "ies" for a consonant followed by "y", "es" after s, sh, ch, x or z, and "s" otherwise; the ending is
+    upper case when the whole phrase has at least two letters A-Z and none a-z. There is no check for an already plural
+    phrase ("Cherries" -> "Cherrieses"): pass `plural` for those, and for irregular (knives, mice) and uncountable (fish)
+    nouns. Rich text tags aren't supported.
 
     ```lua
     Humanize.plural("item") -> "items"
-    Humanize.plural("knife") -> "knives"
-    Humanize.plural("Option") -> "Options"
-    Humanize.plural("LIST") -> "LISTS"
-    Humanize.plural("example", 5) -> "examples"
     Humanize.plural("example", 1) -> "example"
     Humanize.plural("example", 0) -> "examples"
-    Humanize.plural("STUFF", 5) -> "STUFFS"
-    Humanize.plural("fish", 5) -> "fish"
+    Humanize.plural("Boxed Memory") -> "Boxed Memories"
+    Humanize.plural("Large LED") -> "Large LEDs"
+    Humanize.plural("LED") -> "LEDS"
+    Humanize.plural("Ghastly Seed (2025)") -> "Ghastly Seeds (2025)"
+    Humanize.plural("Bag o' Gold") -> "Bags o' Gold"
+    Humanize.plural("Cherries") -> "Cherrieses"
+    Humanize.plural("Cherries", 2, "Cherries") -> "Cherries"
+    Humanize.plural("Knife", 3, "Knives") -> "Knives"
+    Humanize.plural("Knife", 1, "Knives") -> "Knife"
     ```
 --]]
-function Humanize.plural(word: string, count: number?, skipAlreadyPluralCheck: boolean?): string
+function Humanize.plural(word: string, count: number?, plural: string?): string
     if count == 1 then
         return word
+    elseif plural then
+        return plural
     end
 
-    do
-        local _, _, lastWordStart, lastWord, afterLastWord = word:find("()([A-Za-z]+%d*)()[^A-Za-z]*$")
-        if lastWordStart and lastWord and afterLastWord and (lastWordStart > 1 or afterLastWord <= word:len()) then
-            return word:sub(1, lastWordStart - 1)
-                .. Humanize.plural(lastWord, count, skipAlreadyPluralCheck)
-                .. word:sub(afterLastWord)
-        end
-    end
-
-    local irregularPluralVersion = Humanize.IRREGULAR_NOUNS_PLURALIZATION[word:lower()]
-    if irregularPluralVersion then
-        if Utils.isUpper(word) then
-            return irregularPluralVersion:upper()
-        elseif Utils.isLower(word) then
-            return irregularPluralVersion:lower()
-        else
-            return Humanize.casing(irregularPluralVersion, "sentence")
-        end
-    end
-
-    if not skipAlreadyPluralCheck and Humanize.isPlural(word) then
+    local start, finish = findNoun(word)
+    if not start or not finish then
         return word
     end
 
-    local ending = "s"
-    local lower = word:lower()
-    if
-        Utils.endsWith(lower, "s")
-        or Utils.endsWith(lower, "sh")
-        or Utils.endsWith(lower, "ch")
-        or Utils.endsWith(lower, "z")
-        or Utils.endsWith(lower, "x")
-    then
+    local stemEnd, ending = finish, "s"
+    local lower = word:sub(start, finish):lower()
+    local last, lastTwo = lower:sub(-1), lower:sub(-2)
+    if lastTwo:match("^[b-df-hj-np-tv-xz]y$") then
+        stemEnd, ending = finish - 1, "ies"
+    elseif last == "s" or last == "x" or last == "z" or lastTwo == "sh" or lastTwo == "ch" then
         ending = "es"
     end
 
-    if Utils.isUpper(word) then
+    local _, upperLetters = word:gsub("[A-Z]", "")
+    if upperLetters >= 2 and not word:find("[a-z]") then
         ending = ending:upper()
     end
 
-    return word .. ending
+    return word:sub(1, stemEnd) .. ending .. word:sub(finish + 1)
 end
 
 --[[

@@ -196,42 +196,51 @@ describe("time", function()
 end)
 
 describe("plural", function()
-    it("adds s or es", function()
-        expect(Humanize.plural("item")).toBe("items")
-        expect(Humanize.plural("box")).toBe("boxes")
-        expect(Humanize.plural("church")).toBe("churches")
-        expect(Humanize.plural("brush")).toBe("brushes")
-        expect(Humanize.plural("waltz")).toBe("waltzes")
-        expect(Humanize.plural("class")).toBe("classes")
-        expect(Humanize.plural("status")).toBe("statuses")
-        expect(Humanize.plural("Option")).toBe("Options")
+    local function check(cases: { { string } })
+        for _, case in cases do
+            expect(Humanize.plural(case[1])).toBe(case[2])
+        end
+    end
+
+    it("adds s, es or ies", function()
+        check({
+            { "item", "items" },
+            { "Option", "Options" },
+            { "box", "boxes" },
+            { "church", "churches" },
+            { "brush", "brushes" },
+            { "waltz", "waltzes" },
+            { "class", "classes" },
+            { "status", "statuses" },
+            { "axis", "axises" },
+            { "Boxed Memory", "Boxed Memories" },
+            { "Cherry", "Cherries" },
+            { "Key", "Keys" },
+            { "day", "days" },
+            { "Guy", "Guys" },
+            { "y", "ys" },
+        })
     end)
 
-    it("keeps upper case words upper case", function()
-        expect(Humanize.plural("LIST")).toBe("LISTS")
-        expect(Humanize.plural("STUFF", 5)).toBe("STUFFS")
-        expect(Humanize.plural("KNIFE")).toBe("KNIVES")
+    it("has no irregular plurals", function()
+        check({
+            { "Knife", "Knifes" },
+            { "Fish", "Fishes" },
+            { "Mouse", "Mouses" },
+            { "Toxic Goop", "Toxic Goops" },
+            { "Hero", "Heros" },
+            { "Out of Stock Sign", "Outs of Stock Sign" },
+        })
     end)
 
-    it("picks the es ending regardless of case", function()
-        expect(Humanize.plural("BOX")).toBe("BOXES")
-        expect(Humanize.plural("CLASS")).toBe("CLASSES")
-        expect(Humanize.plural("BRUSH")).toBe("BRUSHES")
-        expect(Humanize.plural("ChurCH")).toBe("ChurCHes")
-        expect(Humanize.plural("WaltZ")).toBe("WaltZes")
-    end)
-
-    it("uses irregular plurals", function()
-        expect(Humanize.plural("knife")).toBe("knives")
-        expect(Humanize.plural("fish", 5)).toBe("fish")
-        expect(Humanize.plural("person")).toBe("people")
-        expect(Humanize.plural("bus")).toBe("busses")
-        expect(Humanize.plural("child")).toBe("children")
-    end)
-
-    it("keeps a capitalised irregular word capitalised", function()
-        expect(Humanize.plural("Knife")).toBe("Knives")
-        expect(Humanize.plural("Kitchen Knife")).toBe("Kitchen Knives")
+    it("returns the explicit plural verbatim", function()
+        expect(Humanize.plural("Knife", nil, "Knives")).toBe("Knives")
+        expect(Humanize.plural("Knife", 3, "Knives")).toBe("Knives")
+        expect(Humanize.plural("Knife", 0, "Knives")).toBe("Knives")
+        expect(Humanize.plural("Fish", 2, "Fish")).toBe("Fish")
+        expect(Humanize.plural("Gas", 2, "Gases")).toBe("Gases")
+        expect(Humanize.plural("Out of Stock Sign", nil, "Out of Stock Signs")).toBe("Out of Stock Signs")
+        expect(Humanize.plural("Cherries", nil, "whatever")).toBe("whatever")
     end)
 
     it("depends on the count", function()
@@ -239,46 +248,147 @@ describe("plural", function()
         expect(Humanize.plural("example", 0)).toBe("examples")
         expect(Humanize.plural("example", 5)).toBe("examples")
         expect(Humanize.plural("example", -1)).toBe("examples")
-        expect(Humanize.plural("knife", 1)).toBe("knife")
+        expect(Humanize.plural("example", 1.5)).toBe("examples")
+        expect(Humanize.plural("Knife", 1, "Knives")).toBe("Knife")
+        expect(Humanize.plural("Item 2", 1)).toBe("Item 2")
+        expect(Humanize.plural("Crate of Eggs", 1)).toBe("Crate of Eggs")
     end)
 
-    it("pluralizes only the last word", function()
-        expect(Humanize.plural("Wooden Box", 2)).toBe("Wooden Boxes")
-        expect(Humanize.plural("red apple")).toBe("red apples")
-        expect(Humanize.plural("kitchen knife")).toBe("kitchen knives")
+    it("upper cases the ending only when the whole phrase is upper case with two or more letters", function()
+        check({
+            { "LIST", "LISTS" },
+            { "STUFF", "STUFFS" },
+            { "BOX", "BOXES" },
+            { "CLASS", "CLASSES" },
+            { "BRUSH", "BRUSHES" },
+            { "BOXED MEMORY", "BOXED MEMORIES" },
+            { "KEY", "KEYS" },
+            { "LED", "LEDS" },
+            { "Large LED", "Large LEDs" },
+            { "Boxed Small Wedge LED", "Boxed Small Wedge LEDs" },
+            { "LED (old)", "LEDs (old)" },
+            { "BAG OF GOLD", "BAGS OF GOLD" },
+            { "Bag OF GOLD", "Bags OF GOLD" },
+            { "LED Strip", "LED Strips" },
+            { "MP3", "MP3S" },
+            { "SEED (2025)", "SEEDS (2025)" },
+            { "Piano Note A", "Piano Note As" },
+            { "A", "As" },
+            { "iPhone", "iPhones" },
+            { "ChurCH", "ChurCHes" },
+            { "WaltZ", "WaltZes" },
+            { "MemorY", "Memories" },
+        })
     end)
 
-    it("keeps trailing punctuation after the plural", function()
-        expect(Humanize.plural("apple!")).toBe("apples!")
-        expect(Humanize.plural("(wolf)", 3)).toBe("(wolves)")
-        expect(Humanize.plural("Wooden Box?")).toBe("Wooden Boxes?")
-        expect(Humanize.plural("apples!")).toBe("apples!")
-        expect(Humanize.plural("Ghastly Seed (2025)")).toBe("Ghastly Seeds (2025)")
+    it("pluralizes the last word", function()
+        check({
+            { "Wooden Box", "Wooden Boxes" },
+            { "red apple", "red apples" },
+            { "Sword+1", "Swords+1" },
+            { "Jack-o'-lantern", "Jack-o'-lanterns" },
+        })
     end)
 
-    it("keeps digits attached to the last word", function()
-        expect(Humanize.plural("MP3")).toBe("MP3S")
-        expect(Humanize.plural("Sawmill Mk2")).toBe("Sawmill Mk2s")
-        expect(Humanize.plural("Box2")).toBe("Box2s")
-        expect(Humanize.plural("2x4", 3)).toBe("2x4s")
+    it("keeps digits glued to the end of the word", function()
+        check({
+            { "Sawmill Mk2", "Sawmill Mk2s" },
+            { "Box2", "Box2s" },
+            { "2x4", "2x4s" },
+            { "Ky2", "Ky2s" },
+        })
     end)
 
-    it("does not pluralize twice", function()
-        for _, word in { "items", "knives", "children", "people", "boxes", "cities", "Wooden Boxes" } do
-            expect(Humanize.isPlural(word)).toBe(true)
-            expect(Humanize.plural(word)).toBe(word)
-        end
-        for _, word in { "item", "glass", "status", "axis", "box" } do
-            expect(Humanize.isPlural(word)).toBe(false)
-        end
-        expect(Humanize.plural("lens")).toBe("lens")
-        expect(Humanize.plural("lens", nil, true)).toBe("lenses")
+    it("keeps trailing qualifiers after the noun", function()
+        check({
+            { "Item 2", "Items 2" },
+            { "item 2", "items 2" },
+            { "Item #2", "Items #2" },
+            { "Item +1", "Items +1" },
+            { "Seed (2025)", "Seeds (2025)" },
+            { "Ghastly Seed (2025)", "Ghastly Seeds (2025)" },
+            { "Log (Oak)", "Logs (Oak)" },
+            { "Oak Log (Large)", "Oak Logs (Large)" },
+            { "Log [Oak]", "Logs [Oak]" },
+            { "Log (Oak (Old))", "Logs (Oak (Old))" },
+            { "Log(Oak)", "Logs(Oak)" },
+            { "x (123)", "xes (123)" },
+            { "apple!", "apples!" },
+            { "Wooden Box?", "Wooden Boxes?" },
+            { "Box ...", "Boxes ..." },
+            { "Seed (2025)!", "Seeds (2025)!" },
+            { "Log (Oak) 2", "Logs (Oak) 2" },
+            { "Log (Oak) [2]", "Logs (Oak) [2]" },
+            { "Memory (Boxed)", "Memories (Boxed)" },
+            { "Item 2 ", "Items 2 " },
+        })
     end)
 
-    it("honours skipAlreadyPluralCheck on the last of several words", function()
-        expect(Humanize.plural("glass lens")).toBe("glass lens")
-        expect(Humanize.plural("glass lens", nil, true)).toBe("glass lenses")
-        expect(Humanize.plural("lens!", 2, true)).toBe("lenses!")
+    it("keeps a bracketed group with nothing before it, or an unbalanced one, as part of the phrase", function()
+        check({
+            { "(wolf)", "(wolfs)" },
+            { "  (Oak)", "  (Oaks)" },
+            { "Log (Oak", "Log (Oaks" },
+            { "Log Oak)", "Log Oaks)" },
+            { "Item 2)", "Items 2)" },
+        })
+    end)
+
+    it("pluralizes the word before the first of", function()
+        check({
+            { "Crate of Eggs", "Crates of Eggs" },
+            { "Crate of Wheat", "Crates of Wheat" },
+            { "Sack of Salt", "Sacks of Salt" },
+            { "Bag o' Gold", "Bags o' Gold" },
+            { "Crate o' Gems", "Crates o' Gems" },
+            { "BAG OF GOLD", "BAGS OF GOLD" },
+            { "Bag O' Gold", "Bags O' Gold" },
+            { "Box of Bag of Gold", "Boxes of Bag of Gold" },
+            { "Crate 2 of Eggs", "Crates 2 of Eggs" },
+            { "Crate of Eggs (2025)", "Crates of Eggs (2025)" },
+            { "Of Mice", "Of Mices" },
+            { "of Gold", "of Golds" },
+            { "2 of Spade", "2 of Spades" },
+            { "Log (of Oak)", "Logs (of Oak)" },
+            { "Offering", "Offerings" },
+            { "Crate offal", "Crate offals" },
+        })
+    end)
+
+    it("treats bytes outside ASCII as letters", function()
+        check({
+            { "Café", "Cafés" },
+            { "Crème Brûlée", "Crème Brûlées" },
+            { "Café 2", "Cafés 2" },
+        })
+    end)
+
+    it("leaves phrases without letters alone", function()
+        check({
+            { "", "" },
+            { "123", "123" },
+            { "(2025)", "(2025)" },
+            { "#2 !", "#2 !" },
+            { "   ", "   " },
+        })
+    end)
+
+    it("pluralizes a phrase that is already plural again", function()
+        check({
+            { "Cherries", "Cherrieses" },
+            { "Seeds", "Seedses" },
+            { "Bananas", "Bananases" },
+            { "items", "itemses" },
+            { "Seeds (2025)", "Seedses (2025)" },
+            { "LEDS", "LEDSES" },
+            { "Crates of Eggs", "Crateses of Eggs" },
+        })
+    end)
+
+    it("uses the explicit plural for a phrase that is already plural", function()
+        expect(Humanize.plural("Cherries", 2, "Cherries")).toBe("Cherries")
+        expect(Humanize.plural("Seeds", nil, "Seeds")).toBe("Seeds")
+        expect(Humanize.plural("Seeds", 1, "Seeds")).toBe("Seeds")
     end)
 end)
 
