@@ -763,8 +763,11 @@ end
     Returns a copy of the provided table whose nesting depth does not exceed the provided parameter.
     If the parameter is not a table, then it is returned without adjustment
     unless the depth parameter is < 0, then `"<exceeded maximum depth>"` is returned.
+    Each level of nesting uses up one depth, so a table's values are truncated at depth 0.
     ```lua
-    Utils.truncateAfterMaxDepth({ a = 1, b = 2, c = { 1, 2, 3 }}, 1) -> { a = 1, b = 2, c = "<exceeded maximum depth>" }
+    Utils.truncateAfterMaxDepth({ a = 1, c = { 1, 2 } }, 2) -> { a = 1, c = { 1, 2 } }
+    Utils.truncateAfterMaxDepth({ a = 1, c = { 1, 2 } }, 1) -> { a = 1, c = { "<exceeded maximum depth>", "<exceeded maximum depth>" } }
+    Utils.truncateAfterMaxDepth({ a = 1, c = { 1, 2 } }, 0) -> { a = "<exceeded maximum depth>", c = "<exceeded maximum depth>" }
     ```
 --]]
 function Utils.truncateAfterMaxDepth(x: any, depth: number): any
