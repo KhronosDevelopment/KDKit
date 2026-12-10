@@ -127,8 +127,8 @@ describe("time", function()
         expect(result).toBe("12:00")
     end)
 
-    local function localZone(): string
-        local zone = os.date("%Z")
+    local function localZone(at: number): string
+        local zone = os.date("%Z", at)
         local initials: { string } = {}
         for word in zone:gmatch("%S+") do
             table.insert(initials, word:sub(1, 1):upper())
@@ -136,9 +136,16 @@ describe("time", function()
         return if #initials > 1 then table.concat(initials) else zone
     end
 
-    it("appends the local timezone, abbreviated, when asked", function()
-        expect(Humanize.timestamp(0, "!%Y-%m-%d", true)).toBe("1970-01-01 " .. localZone())
-        expect(Humanize.date(1724328000, true):sub(11)).toBe(" " .. localZone())
+    it("appends the timezone in effect at the timestamp, abbreviated, when asked", function()
+        local january, july = 1736942400, 1752580800
+        expect(Humanize.timestamp(january, "%Y", true)).toBe("2025 " .. localZone(january))
+        expect(Humanize.timestamp(july, "%Y", true)).toBe("2025 " .. localZone(july))
+        expect(Humanize.date(1724328000, true):sub(11)).toBe(" " .. localZone(1724328000))
+    end)
+
+    it("appends UTC to a UTC format", function()
+        expect(Humanize.timestamp(0, "!%Y-%m-%d", true)).toBe("1970-01-01 UTC")
+        expect(Humanize.timestamp(1752580800, "!%Y-%m-%d %H:%M", true)).toBe("2025-07-15 12:00 UTC")
     end)
 
     it("appends the timezone on the server by default", function()
@@ -148,7 +155,7 @@ describe("time", function()
         local ok, result = pcall(Humanize.timestamp :: (number, string) -> string, 0, "!%Y-%m-%d")
         rs.isServer, rs.isClient = wasServer, wasClient
         expect(ok).toBe(true)
-        expect(result).toBe("1970-01-01 " .. localZone())
+        expect(result).toBe("1970-01-01 UTC")
     end)
 
     it("formats local dates and times in the documented shape", function()

@@ -268,8 +268,10 @@ end
     If a timestamp is not provided, then the current time will be used.
     If a format is not specified, then an iso8601-like format will be used. Specifically, `YYYY-MM-DD HH:MM:SS PP`.
     By default a timezone will be appended if rendered on the server, and no timezone if rendered on the client.
+    The timezone is the one in effect at the timestamp (e.g. PDT in summer, PST in winter), or UTC for a "!" format.
     ```lua
     Humanize.timestamp(0, nil, true) -> "1970-01-01 12:00:00 AM GMT"
+    Humanize.timestamp(0, "!%Y-%m-%d %H:%M", true) -> "1970-01-01 00:00 UTC"
     ```
 --]]
 function Humanize.timestamp(unixTimestamp: number, format: string?, addTimezone: boolean?): string
@@ -280,10 +282,11 @@ function Humanize.timestamp(unixTimestamp: number, format: string?, addTimezone:
         addTimezone = true
     end
 
-    local str = os.date(format or "%Y-%m-%d %I:%M:%S %p", unixTimestamp)
+    format = format or "%Y-%m-%d %I:%M:%S %p"
+    local str = os.date(format, unixTimestamp)
 
     if addTimezone then
-        local zone = os.date("%Z") -- ex: "Pacific Daylight Time" or "UTC"
+        local zone = if format:sub(1, 1) == "!" then "UTC" else os.date("%Z", unixTimestamp)
         if zone:find("%s") then
             zone = Humanize.casing(zone, "upperAcronym")
         end
