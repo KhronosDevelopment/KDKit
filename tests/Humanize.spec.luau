@@ -365,6 +365,21 @@ describe("money", function()
         expect(Humanize.money(1234567.5)).toBe("1,234,567.50")
     end)
 
+    it("does not lose a cent to floating point", function()
+        expect(Humanize.money(0.29)).toBe("0.29")
+        expect(Humanize.money(1.15)).toBe("1.15")
+        expect(Humanize.money(4.35)).toBe("4.35")
+        expect(Humanize.money(1234567.29)).toBe("1,234,567.29")
+        expect(Humanize.money(0.28999)).toBe("0.28")
+        for cents = 1, 19999 do
+            if cents % 100 ~= 0 then
+                expect(Humanize.money(cents / 100)).toBe(
+                    Humanize.integer(cents // 100) .. ("%.2f"):format(cents % 100 / 100):sub(2)
+                )
+            end
+        end
+    end)
+
     it("drops zero cents", function()
         expect(Humanize.money(1)).toBe("1")
         expect(Humanize.money(1000)).toBe("1,000")

@@ -690,7 +690,12 @@ function Humanize.money(number: number, noCents: boolean?, unit: string?): strin
     if noCents then
         number = math.floor(number)
     else
-        number = math.floor(number) + math.floor((number % 1) * 100) / 100
+        local cents = number * 100
+        local nearest = math.round(cents)
+        if math.abs(cents - nearest) <= math.abs(cents) * 1e-12 then
+            cents = nearest
+        end
+        number = math.floor(cents) / 100
     end
 
     local result, _ = Humanize.number(number, {
