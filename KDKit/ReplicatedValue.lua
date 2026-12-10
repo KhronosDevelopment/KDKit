@@ -72,12 +72,7 @@ type ReplicatedValueImpl = {
     __index: ReplicatedValueImpl,
     map: { [string]: ReplicatedValue },
     pendingSubscribers: { [string]: { [Player]: true } },
-    remotesFolder: Folder,
-    remotes: {
-        subscribe: RemoteEvent,
-        unsubscribe: RemoteEvent,
-        update: RemoteEvent,
-    },
+    start: () -> (),
     get: (key: string, initialValue: any?, initialPermission: Permission?) -> ReplicatedValue,
     free: (key: string) -> (),
     changeAtLocationAffectsPath: (Path, Path) -> boolean,
@@ -118,31 +113,27 @@ local ReplicatedValue = {
 } :: ReplicatedValueImpl
 ReplicatedValue.__index = ReplicatedValue
 
-if IS_SERVER then
-    ReplicatedValue.remotesFolder = Instance.new("Folder", ReplicatedStorage)
-    ReplicatedValue.remotesFolder.Name = "_KDKit.ReplicatedValue.Remotes"
+type Remotes = {
+    subscribe: RemoteEvent,
+    unsubscribe: RemoteEvent,
+    update: RemoteEvent,
+}
+local REMOTES: Remotes? = nil
 
-    Instance.new("RemoteEvent", ReplicatedValue.remotesFolder).Name = "subscribe"
-    Instance.new("RemoteEvent", ReplicatedValue.remotesFolder).Name = "unsubscribe"
-    Instance.new("RemoteEvent", ReplicatedValue.remotesFolder).Name = "update"
-else
-    ReplicatedValue.remotesFolder = ReplicatedStorage:WaitForChild("_KDKit.ReplicatedValue.Remotes") :: Folder
+local function remotes(): Remotes
+    return REMOTES or error("[KDKit.ReplicatedValue] KDKit has not been started! Call KDKit.start() first.")
 end
 
-ReplicatedValue.remotes = {
-    subscribe = ReplicatedValue.remotesFolder:WaitForChild("subscribe") :: RemoteEvent,
-    unsubscribe = ReplicatedValue.remotesFolder:WaitForChild("unsubscribe") :: RemoteEvent,
-    update = ReplicatedValue.remotesFolder:WaitForChild("update") :: RemoteEvent,
-}
-
 function ReplicatedValue.get(key, initialValue, initialPermission)
+    local r = remotes()
+
     local rv = ReplicatedValue.map[key]
     if not rv then
         rv = ReplicatedValue.new(key, initialValue, initialPermission, true)
         ReplicatedValue.map[key] = rv
 
         if IS_CLIENT then
-            ReplicatedValue.remotes.subscribe:FireServer(key)
+            r.subscribe:FireServer(key)
         end
     end
 
@@ -150,10 +141,12 @@ function ReplicatedValue.get(key, initialValue, initialPermission)
 end
 
 function ReplicatedValue.free(key)
+    local r = remotes()
+
     ReplicatedValue.map[key] = nil
 
     if IS_CLIENT then
-        ReplicatedValue.remotes.unsubscribe:FireServer(key)
+        r.unsubscribe:FireServer(key)
     end
 end
 
@@ -179,20 +172,6 @@ if IS_SERVER then
         end
     end
 end
-
-Players.PlayerRemoving:Connect(function(player: Player)
-    for key, pendingSubscribers in ReplicatedValue.pendingSubscribers do
-        for pendingSubscriber, _ in pendingSubscribers do
-            if pendingSubscriber == player then
-                pendingSubscribers[pendingSubscriber] = nil
-            end
-        end
-
-        if not next(pendingSubscribers) then
-            ReplicatedValue.pendingSubscribers[key] = nil
-        end
-    end
-end)
 
 -- WARNING: stores the value without making a copy, DO NOT MODIFY IT!
 function ReplicatedValue.new(key, value, permission, internallyHandlingLifecycle)
@@ -406,7 +385,7 @@ if IS_SERVER then
     end
 
     function ReplicatedValue:publishUpdateToSubscriber(subscriber, path, value)
-        ReplicatedValue.remotes.update:FireClient(subscriber, self.key, path, value)
+        remotes().update:FireClient(subscriber, self.key, path, value)
     end
 
     -- WARNING: stores the value without making a copy, DO NOT MODIFY IT!
@@ -418,49 +397,93 @@ if IS_SERVER then
 
         return self:receiveNewValueAt(value, path, true)
     end
+end
 
-    ReplicatedValue.remotes.subscribe.OnServerEvent:Connect(function(player: Player, dirtyKey: unknown)
-        if typeof(dirtyKey) ~= "string" then
-            return
-        end
-        local key = dirtyKey
+function ReplicatedValue.start()
+    assert(not REMOTES, "[KDKit.ReplicatedValue] Already started.")
 
-        local rv = ReplicatedValue.map[key]
-        if not rv then
-            return ReplicatedValue.addPendingSubscriber(player, key)
-        end
+    if IS_SERVER then
+        local folder = Instance.new("Folder")
+        folder.Name = "_KDKit.ReplicatedValue.Remotes"
+        local r: Remotes = {
+            subscribe = Instance.new("RemoteEvent"),
+            unsubscribe = Instance.new("RemoteEvent"),
+            update = Instance.new("RemoteEvent"),
+        }
+        r.subscribe.Name = "subscribe"
+        r.unsubscribe.Name = "unsubscribe"
+        r.update.Name = "update"
+        r.subscribe.Parent = folder
+        r.unsubscribe.Parent = folder
+        r.update.Parent = folder
+        folder.Parent = ReplicatedStorage
+        REMOTES = r
 
-        rv:subscribe(player)
-    end)
+        r.subscribe.OnServerEvent:Connect(function(player: Player, dirtyKey: unknown)
+            if typeof(dirtyKey) ~= "string" then
+                return
+            end
+            local key = dirtyKey
 
-    ReplicatedValue.remotes.unsubscribe.OnServerEvent:Connect(function(player: Player, dirtyKey: unknown)
-        if typeof(dirtyKey) ~= "string" then
-            return
-        end
-        local key = dirtyKey
+            local rv = ReplicatedValue.map[key]
+            if not rv then
+                return ReplicatedValue.addPendingSubscriber(player, key)
+            end
 
-        local rv = ReplicatedValue.map[key]
-        if not rv then
-            return
-        end
+            rv:subscribe(player)
+        end)
 
-        rv:unsubscribe(player)
-    end)
+        r.unsubscribe.OnServerEvent:Connect(function(player: Player, dirtyKey: unknown)
+            if typeof(dirtyKey) ~= "string" then
+                return
+            end
+            local key = dirtyKey
 
-    RunService.Heartbeat:Connect(function()
-        for _, rv in ReplicatedValue.map do
-            rv:publishPendingSubscriberNotifications()
-        end
-    end)
-else
-    ReplicatedValue.remotes.update.OnClientEvent:Connect(function(key: string, path: Path, value: any)
-        local rv = ReplicatedValue.map[key]
-        if not rv then
-            return
-        end
+            local rv = ReplicatedValue.map[key]
+            if not rv then
+                return
+            end
 
-        rv:receiveNewValueAt(value, path)
-    end)
+            rv:unsubscribe(player)
+        end)
+
+        Players.PlayerRemoving:Connect(function(player: Player)
+            for key, pendingSubscribers in ReplicatedValue.pendingSubscribers do
+                for pendingSubscriber, _ in pendingSubscribers do
+                    if pendingSubscriber == player then
+                        pendingSubscribers[pendingSubscriber] = nil
+                    end
+                end
+
+                if not next(pendingSubscribers) then
+                    ReplicatedValue.pendingSubscribers[key] = nil
+                end
+            end
+        end)
+
+        RunService.Heartbeat:Connect(function()
+            for _, rv in ReplicatedValue.map do
+                rv:publishPendingSubscriberNotifications()
+            end
+        end)
+    else
+        local folder = ReplicatedStorage:WaitForChild("_KDKit.ReplicatedValue.Remotes")
+        local r: Remotes = {
+            subscribe = folder:WaitForChild("subscribe") :: RemoteEvent,
+            unsubscribe = folder:WaitForChild("unsubscribe") :: RemoteEvent,
+            update = folder:WaitForChild("update") :: RemoteEvent,
+        }
+        REMOTES = r
+
+        r.update.OnClientEvent:Connect(function(key: string, path: Path, value: any)
+            local rv = ReplicatedValue.map[key]
+            if not rv then
+                return
+            end
+
+            rv:receiveNewValueAt(value, path)
+        end)
+    end
 end
 
 return ReplicatedValue

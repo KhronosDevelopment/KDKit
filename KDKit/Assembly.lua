@@ -6,6 +6,7 @@ local Utils = require(script.Parent:WaitForChild("Utils"))
 type NetworkOwner = (Player | "auto")?
 type AssemblyImpl = {
     __index: AssemblyImpl,
+    start: () -> (),
     new: (BasePart?, NetworkOwner) -> Assembly,
     getOwningPlayer: (Assembly) -> Player?,
     clean: (Assembly) -> (),
@@ -24,7 +25,11 @@ local Assembly = {
 } :: AssemblyImpl
 Assembly.__index = Assembly
 
+local started = false
+
 function Assembly.new(instance, networkOwner)
+    assert(started, "[KDKit.Assembly] KDKit has not been started! Call KDKit.start() first.")
+
     local self = setmetatable({
         instance = instance,
         networkOwner = networkOwner,
@@ -84,18 +89,23 @@ function Assembly:flush(suppressWarnings)
     end)
 end
 
-task.defer(function()
-    while true do
-        local startedAt = os.clock()
-        for assembly, auto in Assembly.autoFlush do
-            if auto then
-                assembly:flush(true)
-                task.wait()
-            end
-        end
+function Assembly.start()
+    assert(not started, "[KDKit.Assembly] Already started.")
+    started = true
 
-        task.wait(15 - (os.clock() - startedAt))
-    end
-end)
+    task.defer(function()
+        while true do
+            local startedAt = os.clock()
+            for assembly, auto in Assembly.autoFlush do
+                if auto then
+                    assembly:flush(true)
+                    task.wait()
+                end
+            end
+
+            task.wait(15 - (os.clock() - startedAt))
+        end
+    end)
+end
 
 return Assembly

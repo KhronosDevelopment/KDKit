@@ -49,4 +49,42 @@ else
     KDKit.Mouse = require(script:WaitForChild("Mouse"))
 end
 
+local starting = false
+local started = false
+local waitingForStart: { thread } = {}
+
+function KDKit.start()
+    assert(not starting, "[KDKit] Already started.")
+    starting = true
+
+    if RunService:IsServer() then
+        Assembly.start()
+        ReplicatedValue.start()
+        Time.start()
+        MemoryStoreMutex.start()
+    else
+        ReplicatedValue.start()
+        Time.start()
+        KDKit.GUI.start()
+        KDKit.Mouse.updateIcon()
+    end
+
+    started = true
+    for _, thread in waitingForStart do
+        task.defer(thread)
+    end
+    table.clear(waitingForStart)
+end
+
+function KDKit.isStarted(): boolean
+    return started
+end
+
+function KDKit.waitForStart()
+    if not started then
+        table.insert(waitingForStart, coroutine.running())
+        coroutine.yield()
+    end
+end
+
 return KDKit

@@ -33,7 +33,7 @@
     > D
 --]]
 
-local Utils = require(script.Parent:WaitForChild("Utils"))
+local Utils = require("./Utils")
 
 type MutexImpl = {
     __index: MutexImpl,

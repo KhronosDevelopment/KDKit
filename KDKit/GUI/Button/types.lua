@@ -52,6 +52,7 @@ export type ButtonImpl = {
     __index: ButtonImpl,
     state: State,
     list: { [GuiObject]: Button },
+    start: () -> (),
     applyToAll: (GuiObject | Button, string, ...any) -> (),
     enableWithin: (GuiObject, number?) -> (),
     disableWithin: (GuiObject, number?) -> (),

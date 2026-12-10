@@ -66,5 +66,4 @@ function Mouse.getPosition(topIsZero: boolean?): (number, number)
     return pos.X, pos.Y
 end
 
-Mouse.updateIcon()
 return Mouse

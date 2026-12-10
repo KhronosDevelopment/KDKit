@@ -3,7 +3,6 @@ local Button = require(script.Parent.Parent:WaitForChild("Button"))
 
 export type AppImpl = {
     __index: AppImpl,
-    folder: PlayerGui,
     nextDisplayOrder: number,
     appsLoadingPages: { [App]: boolean },
     loadPage: (ModuleScript) -> (App, Page),

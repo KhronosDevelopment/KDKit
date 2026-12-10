@@ -8,18 +8,23 @@ local MAX_REMOTE_HISTORY: number
 local MIN_REMOTE_HISTORY: number
 local initialSyncDeadline = math.huge
 
+local started = false
+
 local Time = {
     remoteOffsets = {},
     avgRemoteOffset = 0,
 } :: {
     remoteOffsets: { number },
     avgRemoteOffset: number,
+    start: () -> (),
     now: () -> number,
     recordRemoteOffset: (number) -> (),
     sync: () -> (),
     waitForSync: () -> number,
     isReady: () -> boolean,
 }
+
+local startSyncing: () -> ()
 
 if RunService:IsServer() then
     local URLS = {
@@ -34,14 +39,6 @@ if RunService:IsServer() then
     TIME_ADJUSTMENT_RATE = 1 / 300 -- a 1 second delta is corrected in 300 seconds
     MAX_REMOTE_HISTORY = 10 * #URLS
     MIN_REMOTE_HISTORY = math.floor(#URLS / 2)
-
-    local remote = Instance.new("RemoteFunction", ReplicatedStorage)
-    remote.Name = "_KDKit.Time"
-
-    remote.OnServerInvoke = function(player)
-        Time.waitForSync()
-        return Time.now()
-    end
 
     local Requests = require(script.Parent:WaitForChild("Requests"))
 
@@ -112,22 +109,31 @@ if RunService:IsServer() then
         end
     end
 
-    task.defer(function()
-        repeat
-        until RunService.Heartbeat:Wait() < (1 / 50)
-
-        initialSyncDeadline = os.clock() + 5
-        for i = 0, #URLS - 1 do
-            task.delay(i / #URLS, Time.sync)
+    function startSyncing()
+        local remote = Instance.new("RemoteFunction")
+        remote.Name = "_KDKit.Time"
+        remote.OnServerInvoke = function(_player)
+            Time.waitForSync()
+            return Time.now()
         end
-    end)
+        remote.Parent = ReplicatedStorage
+
+        task.defer(function()
+            repeat
+            until RunService.Heartbeat:Wait() < (1 / 50)
+
+            initialSyncDeadline = os.clock() + 5
+            for i = 0, #URLS - 1 do
+                task.delay(i / #URLS, Time.sync)
+            end
+        end)
+    end
 else
     TIME_ADJUSTMENT_RATE = 1 / 15 -- a 1 second delta is corrected in 15 seconds
     MAX_REMOTE_HISTORY = 5
     MIN_REMOTE_HISTORY = 3
 
-    -- note: if you require Time on the client, you must also require it on the server!
-    local remote = ReplicatedStorage:WaitForChild("_KDKit.Time") :: RemoteFunction
+    local remote: RemoteFunction
 
     function Time.sync()
         local sentAt = os.clock()
@@ -138,13 +144,17 @@ else
         Time.recordRemoteOffset(remoteTime - remoteTimeGeneratedAtClock)
     end
 
-    task.defer(function()
-        remote:InvokeServer() -- first call doesn't count towards timing
-        initialSyncDeadline = os.clock() + 5
-        for i = 0, 2 do
-            task.delay(i / 3, Time.sync)
-        end
-    end)
+    function startSyncing()
+        remote = ReplicatedStorage:WaitForChild("_KDKit.Time") :: RemoteFunction
+
+        task.defer(function()
+            remote:InvokeServer() -- first call doesn't count towards timing
+            initialSyncDeadline = os.clock() + 5
+            for i = 0, 2 do
+                task.delay(i / 3, Time.sync)
+            end
+        end)
+    end
 end
 
 function Time.recordRemoteOffset(offset)
@@ -163,6 +173,7 @@ function Time.isReady()
 end
 
 function Time.waitForSync()
+    assert(started, "[KDKit.Time] KDKit has not been started! Call KDKit.start() first.")
     local startedWaitingAt = os.clock()
     local warnAfter = 5
     while not Time.isReady() do
@@ -184,6 +195,7 @@ function Time.now(): number
     if offset and lastUpdatedOffsetAt then
         current, updatedAt = offset, lastUpdatedOffsetAt
     else
+        assert(started, "[KDKit.Time] KDKit has not been started! Call KDKit.start() first.")
         assert(Time.isReady(), "[KDKit.Time] Time is not ready yet! Call waitForSync() first.")
         current, updatedAt = Time.avgRemoteOffset, os.clock()
     end
@@ -201,25 +213,32 @@ function Time.now(): number
     return now + current
 end
 
-local startedSyncingAt = os.clock()
-task.defer(function()
-    while not Time.isReady() and os.clock() < initialSyncDeadline do
-        task.wait()
-    end
+function Time.start()
+    assert(not started, "[KDKit.Time] Already started.")
+    started = true
 
-    while true do
-        local early = not Time.isReady() or os.clock() - startedSyncingAt < 30
-        Utils.try(Time.sync)
-            :catch(function(t)
-                task.defer(error, t)
-                task.wait(if early then 1 else 5)
-            end)
-            :proceed(function()
-                task.wait(if not Time.isReady() then 0 elseif early then 5 else 15)
-            end)
+    startSyncing()
 
-        task.wait(math.random())
-    end
-end)
+    local startedSyncingAt = os.clock()
+    task.defer(function()
+        while not Time.isReady() and os.clock() < initialSyncDeadline do
+            task.wait()
+        end
+
+        while true do
+            local early = not Time.isReady() or os.clock() - startedSyncingAt < 30
+            Utils.try(Time.sync)
+                :catch(function(t)
+                    task.defer(error, t)
+                    task.wait(if early then 1 else 5)
+                end)
+                :proceed(function()
+                    task.wait(if not Time.isReady() then 0 elseif early then 5 else 15)
+                end)
+
+            task.wait(math.random())
+        end
+    end)
+end
 
 return Time

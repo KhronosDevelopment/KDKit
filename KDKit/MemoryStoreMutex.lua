@@ -1,16 +1,13 @@
 local MemoryStoreService = game:GetService("MemoryStoreService")
-local RunService = game:GetService("RunService")
 
 local Utils = require(script.Parent:WaitForChild("Utils"))
 local KDRandom = require(script.Parent:WaitForChild("Random"))
 
 local STORE: MemoryStoreHashMap? = nil
-if RunService:IsServer() then
-    STORE = MemoryStoreService:GetHashMap("_KDKit.MemoryStoreMutex")
-end
 
 export type MemoryStoreMutexImpl = {
     __index: MemoryStoreMutexImpl,
+    start: () -> (),
     new: (string) -> MemoryStoreMutex,
     _tryWrite: (MemoryStoreMutex) -> (boolean, string?),
     _write: (MemoryStoreMutex, number) -> (),
@@ -34,6 +31,11 @@ export type MemoryStoreMutex = typeof(setmetatable(
 local MemoryStoreMutex = {} :: MemoryStoreMutexImpl
 MemoryStoreMutex.__index = MemoryStoreMutex
 
+function MemoryStoreMutex.start()
+    assert(not STORE, "[KDKit.MemoryStoreMutex] Already started.")
+    STORE = MemoryStoreService:GetHashMap("_KDKit.MemoryStoreMutex")
+end
+
 function MemoryStoreMutex.new(name): MemoryStoreMutex
     return setmetatable({
         name = name,
@@ -45,7 +47,8 @@ function MemoryStoreMutex.new(name): MemoryStoreMutex
 end
 
 function MemoryStoreMutex:_tryWrite()
-    local store = assert(STORE, "MemoryStoreMutex is server-only")
+    local store =
+        assert(STORE, "[KDKit.MemoryStoreMutex] KDKit has not been started on the server! Call KDKit.start() first.")
     local persistedOwner
     local s, r = pcall(store.UpdateAsync, store, self.name, function(ownerUUID: string?): string?
         persistedOwner = ownerUUID
@@ -104,7 +107,8 @@ function MemoryStoreMutex:_write(attempts)
 end
 
 function MemoryStoreMutex:_tryClear()
-    local store = assert(STORE, "MemoryStoreMutex is server-only")
+    local store =
+        assert(STORE, "[KDKit.MemoryStoreMutex] KDKit has not been started on the server! Call KDKit.start() first.")
     local s, r = pcall(store.UpdateAsync, store, self.name, function(ownerUUID: string?): string?
         if not ownerUUID then
             -- already cleared!

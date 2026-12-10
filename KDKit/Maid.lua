@@ -9,7 +9,7 @@
 --]]
 
 local RunService = game:GetService("RunService")
-local Utils = require(script.Parent:WaitForChild("Utils"))
+local Utils = require("./Utils")
 
 type MaidImpl = {
     __index: MaidImpl,

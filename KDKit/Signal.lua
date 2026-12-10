@@ -1,4 +1,4 @@
-local Utils = require(script.Parent:WaitForChild("Utils"))
+local Utils = require("./Utils")
 
 export type SignalFn<Arg..., Ret...> = (Arg...) -> Ret...
 export type SignalConnection<Arg..., Ret...> = {

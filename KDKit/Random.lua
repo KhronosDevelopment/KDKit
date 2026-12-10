@@ -1,4 +1,4 @@
-local Utils = require(script.Parent:WaitForChild("Utils"))
+local Utils = require("./Utils")
 
 local KDRandom = {
     rng = Random.new(),

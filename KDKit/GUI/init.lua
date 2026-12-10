@@ -9,4 +9,5 @@ return {
     App = App,
     Button = Button,
     Animate = Animate,
+    start = Button.start,
 }
