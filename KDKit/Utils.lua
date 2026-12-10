@@ -104,7 +104,8 @@ function Utils.try<Arg..., Ret...>(func: (Arg...) -> Ret..., ...: Arg...): TryNo
         return func(...)
     end
 
-    local function buildTraceback(err: string): string
+    local function buildTraceback(thrown: unknown): string
+        local err = if type(thrown) == "string" then thrown else Utils.repr(thrown)
         local i = 2
         while true do
             local s, l, n, f = debug.info(i, "slnf")
