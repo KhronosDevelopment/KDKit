@@ -653,7 +653,7 @@ end
 
 --[[
     Shortens a number to a few significant figures and a suffix (k, M, B, T, then E15, E18, ...). Options:
-        - sigFigs (3)                : how many significant figures to keep
+        - sigFigs (3)                : how many significant figures to keep (a whole number from 1 to 100)
         - removeTrailingZeros (true) : should redundant zeros after the radix get removed? (e.g. 1.50k vs 1.5k)
         - separator ("")             : placed between the number and its suffix
     ```lua
@@ -678,6 +678,10 @@ end
     Humanize.hugeNumber(1500, { removeTrailingZeros = false }) -> "1.50k"
     Humanize.hugeNumber(0.5, { removeTrailingZeros = false }) -> "0.500"
     Humanize.hugeNumber(1500, { separator = " " }) -> "1.5 k"
+    Humanize.hugeNumber(1.7976931348623157e308, {}) -> "180E306"
+    Humanize.hugeNumber(math.huge, {}) -> "∞"
+    Humanize.hugeNumber(-math.huge, {}) -> "-∞"
+    Humanize.hugeNumber(0 / 0, {}) -> "NaN"
     ```
 --]]
 local SUFFIXES = { "", "k", "M", "B", "T" }
@@ -685,45 +689,50 @@ function Humanize.hugeNumber(
     number: number,
     options: { sigFigs: number?, removeTrailingZeros: boolean?, separator: string? }
 ): string
-    local negative = number < 0
-    number = math.abs(number)
-    if number == 0 then
+    local sigFigs = options.sigFigs or 3
+    if sigFigs ~= sigFigs // 1 or sigFigs < 1 then
+        error(`Humanize.hugeNumber: sigFigs must be a whole number >= 1, got {sigFigs}`)
+    elseif sigFigs > 100 then
+        error(`Humanize.hugeNumber: sigFigs must be at most 100, got {sigFigs}`)
+    end
+
+    if number ~= number then
+        return "NaN"
+    elseif number == 0 then
         return "0"
     end
 
-    local log = math.floor(math.log10(number))
-    local rounded = tonumber(("%." .. math.max((options.sigFigs or 3) - 1, 0) .. "e"):format(number)) :: number
-    if rounded >= 10 ^ (log + 1) then
-        log += 1
-    end
-    if log < 0 then
-        return (if negative then "-" else "")
-            .. Humanize.number(number, {
-                addCommas = false,
-                decimalPlaces = (options.sigFigs or 3) - log - 1,
-                removeTrailingZeros = options.removeTrailingZeros,
-            })
+    local sign = if number < 0 then "-" else ""
+    if math.abs(number) == math.huge then
+        return sign .. "∞"
     end
 
-    local order = log // 3
-    local normalized = rounded / (1000 ^ order)
-    local dp = math.max((options.sigFigs or 3) - (log % 3) - 1, 0)
+    local first, rest, exponentText = ("%." .. (sigFigs - 1) .. "e")
+        :format(math.abs(number))
+        :match("^(%d)%.?(%d*)e(.+)$")
+    local digits = assert(first) .. assert(rest)
+    local exponent = assert(tonumber(exponentText))
 
-    local suffix = SUFFIXES[order + 1]
-    if not suffix then
-        suffix = "E" .. (order * 3)
+    local text: string, suffix: string?
+    if exponent < 0 then
+        text = "0." .. ("0"):rep(-exponent - 1) .. digits
+    else
+        local whole = exponent % 3 + 1
+        text = if #digits > whole
+            then digits:sub(1, whole) .. "." .. digits:sub(whole + 1)
+            else digits .. ("0"):rep(whole - #digits)
+        local order = exponent // 3
+        suffix = SUFFIXES[order + 1] or "E" .. order * 3
     end
 
-    return table.concat({
-        if negative then "-" else "",
-        Humanize.number(normalized, {
-            addCommas = false,
-            decimalPlaces = dp,
-            removeTrailingZeros = options.removeTrailingZeros,
-        }),
-        options.separator or "",
-        suffix,
-    })
+    if options.removeTrailingZeros ~= false and text:find(".", 1, true) then
+        text = text:gsub("0+$", ""):gsub("%.$", "")
+    end
+
+    if suffix then
+        return sign .. text .. (options.separator or "") .. suffix
+    end
+    return sign .. text
 end
 
 function Humanize.shortMoney(number: number): string
