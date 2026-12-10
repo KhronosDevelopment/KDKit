@@ -435,11 +435,12 @@ end
     Humanize.timeDelta(3600) -> "1 hour"
     Humanize.timeDelta(86400) -> "1 day"
     Humanize.timeDelta(86400 * 7) -> "1 week"
-    Humanize.timeDelta(86400 * 365) -> "1 year"
+    Humanize.timeDelta(86400 * 365) -> "52 weeks" -- a year is 365.2425 days
+    Humanize.timeDelta(86400 * 366) -> "1 year"
 
     Humanize.timeDelta(10, true) -> "10s"
     Humanize.timeDelta(300, true) -> "5m"
-    Humanize.timeDelta(86400 * 365, true) -> "1y"
+    Humanize.timeDelta(86400 * 366, true) -> "1y"
 
     Humanize.timeDelta(-10, true) -> "-10s"
     Humanize.timeDelta(-86400 * 7 * 3) -> "-3 weeks"
