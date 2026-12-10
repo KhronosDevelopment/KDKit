@@ -766,8 +766,8 @@ function Humanize.hugeNumber(
     end
 
     local order = log // 3
-    local normalized = number / (1000 ^ order)
-    local dp = (options.sigFigs or 3) - (log % 3) - 1
+    local normalized = rounded / (1000 ^ order)
+    local dp = math.max((options.sigFigs or 3) - (log % 3) - 1, 0)
 
     local suffix = SUFFIXES[order + 1]
     if not suffix then
