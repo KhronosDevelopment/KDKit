@@ -158,13 +158,16 @@ function Mutex:lock<RL...>(fnToExecuteWithLock)
             assert(false)
         end
 
-        return Utils.ensure(function()
-            me = self:newOwner()
-        end, runWithoutYielding)
+        local result = Utils.try(runWithoutYielding)
+        self:wait()
+        me = self:newOwner()
+        return result:raise():result()
     end
 
     return Utils.ensure(function()
-        self.locked = false
+        if self.owner == me then
+            self.locked = false
+        end
     end, fnToExecuteWithLock, unlock)
 end
 

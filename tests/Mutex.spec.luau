@@ -48,6 +48,7 @@ local function background(fn: () -> ...any)
     end)
     return state
 end
+type Background = typeof(background(function() end))
 
 describe("Mutex", function()
     spec.beforeEach(function()
@@ -261,6 +262,88 @@ describe("Mutex", function()
             end)
             expect(result).toBe("inner")
             expect(order).toEqual({ "inner start", "inner end", "outer again" })
+            expect(m.locked).toBe(false)
+        end)
+
+        it("waits for a thread that took the lock meanwhile before taking it back", function()
+            local m = Mutex.new()
+            local holders, maxHolders = 0, 0
+            local log: { string } = {}
+            local function critical(name: string)
+                holders += 1
+                maxHolders = math.max(maxHolders, holders)
+                table.insert(log, `+{name}`)
+                frames(3)
+                table.insert(log, `-{name}`)
+                holders -= 1
+            end
+
+            local other: Background?
+            local outer = background(function()
+                m:lock(function(unlock)
+                    unlock(function()
+                        m:lock(function()
+                            frames(1)
+                        end)
+                        other = background(function()
+                            m:lock(function()
+                                critical("other")
+                            end)
+                        end)
+                    end)
+                    critical("outer")
+                end)
+            end)
+            waitFrames(function()
+                return outer.done and other ~= nil and other.done
+            end)
+            local competitor = assert(other)
+
+            expect(outer.ok).toBe(true)
+            expect(competitor.ok).toBe(true)
+            expect(maxHolders).toBe(1)
+            expect(log).toEqual({ "+other", "-other", "+outer", "-outer" })
+            expect(m.locked).toBe(false)
+        end)
+
+        it("does not release another thread's lock when taking it back times out", function()
+            local m = Mutex.new(0.1)
+            local release = false
+            local other: Background?
+            local outerRanAgain = false
+            local outer = background(function()
+                m:lock(function(unlock)
+                    unlock(function()
+                        m:lock(function()
+                            frames(1)
+                        end)
+                        other = background(function()
+                            m:lock(function()
+                                gate(function()
+                                    return release
+                                end)
+                            end)
+                        end)
+                    end)
+                    outerRanAgain = true
+                end)
+            end)
+            waitSeconds(function()
+                return outer.done
+            end, 5)
+
+            expect(outer.ok).toBe(false)
+            expect(tostring(outer.err)).toContain("Timed out after")
+            local competitor = assert(other)
+            expect(outerRanAgain).toBe(false)
+            expect(competitor.done).toBe(false)
+            expect(m.locked).toBe(true)
+
+            release = true
+            waitFrames(function()
+                return competitor.done
+            end)
+            expect(competitor.ok).toBe(true)
             expect(m.locked).toBe(false)
         end)
 
