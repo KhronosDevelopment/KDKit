@@ -299,6 +299,35 @@ describe("choices", function()
         end)
     end)
 
+    it("asks for a whole index over the remaining elements for each of the k picks", function()
+        expect(requestedBounds(function()
+            KDRandom.iLinearChoices({ "a", "b", "c", "d" }, 3)
+            KDRandom.linearChoices({ "a", "b" }, 2)
+            KDRandom.keyChoices({ x = 1, y = 2, z = 3 }, 1)
+        end)).toEqual({
+            { "integer", 1, 4 },
+            { "integer", 1, 3 },
+            { "integer", 1, 2 },
+            { "integer", 1, 2 },
+            { "integer", 1, 1 },
+            { "integer", 1, 3 },
+        })
+    end)
+
+    it("can pick the last remaining element for each of the k picks", function()
+        local options = { "a", "b", "c", "d" }
+        expect(scripted({}, { 4, 3, 2, 1 }, function()
+            return KDRandom.iLinearChoices(options, 4)
+        end)).toEqual({ "d", "c", "b", "a" })
+        expect(options).toEqual({})
+        expect(scripted({}, { 3, 2 }, function()
+            return KDRandom.linearChoices({ "a", "b", "c" }, 2)
+        end)).toEqual({ "c", "b" })
+        expect(sorted(scripted({}, { 3, 2, 1 }, function()
+            return KDRandom.keyChoices({ x = 1, y = 2, z = 3 }, 3)
+        end))).toEqual({ "x", "y", "z" })
+    end)
+
     it("removes the k picked elements in place", function()
         seeded(24, function()
             local options = { 1, 2, 3, 4, 5, 6, 7 }
