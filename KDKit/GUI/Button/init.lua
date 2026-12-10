@@ -4,9 +4,6 @@ local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
-local LocalPlayer = Players.LocalPlayer
-local PlayerGui = LocalPlayer:WaitForChild("PlayerGui") :: PlayerGui
-
 local Signal = require(script.Parent.Parent:WaitForChild("Signal"))
 local Mouse = require(script.Parent.Parent:WaitForChild("Mouse"))
 local Utils = require(script.Parent.Parent:WaitForChild("Utils"))
@@ -52,9 +49,8 @@ CUSTOM_HITBOXES = {
 
 local ATTRIBUTE_PREFIX = "kdbtn"
 
--- Feel free to change. Simply:
--- `require(KDKit.GUI.Button).state.sound = newSound`
-S.sound = script:WaitForChild("defaultSound") :: Sound
+local started = false
+local PlayerGui: PlayerGui
 
 function Button.applyToAll(root, funcName, ...)
     local rootInstance = if typeof(root) == "Instance" then root else root.instance
@@ -79,6 +75,8 @@ function Button.deleteWithin(root, instant)
 end
 
 function Button.new(instance, onClickCallback)
+    assert(started, "[KDKit.GUI.Button] KDKit has not been started! Call KDKit.start() first.")
+
     local self = setmetatable({
         instance = instance,
         signals = {
@@ -571,12 +569,6 @@ function Button:delete(instant)
     Button.list[self.instance] = nil
 end
 
--- when you interact with something that is a gui object, but not a Button
-S.other = Button.new(Instance.new("Frame")):disableAllStyling():silence():enable()
-
--- when you interact with the world, not a gui object whatsoever
-S.world = Button.new(Instance.new("Frame")):disableAllStyling():silence():enable()
-
 --[[
     User Input Handling
 --]]
@@ -654,43 +646,64 @@ local function updateHovered()
 
     debug.profileend()
 end
-RunService:BindToRenderStep("_KDKit.GUI.Button.updateHovered", Enum.RenderPriority.Input.Value + 1, updateHovered)
 
-S.recentMouseMovementCausedByTouchInput = false
-UserInputService.InputChanged:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseMovement then
-        S.recentMouseMovementCausedByTouchInput = false
-    end
-end)
+function Button.start()
+    assert(not started, "[KDKit.GUI.Button] Already started.")
+    started = true
 
-UserInputService.InputBegan:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.Touch then
-        S.recentMouseMovementCausedByTouchInput = true
-    elseif input.UserInputType ~= Enum.UserInputType.MouseButton1 then
-        return
-    end
+    PlayerGui = Players.LocalPlayer:WaitForChild("PlayerGui") :: PlayerGui
 
-    updateHovered()
+    -- Feel free to change. Simply:
+    -- `KDKit.GUI.Button.state.sound = newSound`
+    S.sound = script:WaitForChild("defaultSound") :: Sound
 
-    if S.mouseHovered then
-        S.mouseHovered:mouseDown()
-    end
-end)
+    -- when you interact with something that is a gui object, but not a Button
+    S.other = Button.new(Instance.new("Frame")):disableAllStyling():silence():enable()
 
-UserInputService.InputEnded:Connect(function(input)
-    if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then
-        return
-    end
+    -- when you interact with the world, not a gui object whatsoever
+    S.world = Button.new(Instance.new("Frame")):disableAllStyling():silence():enable()
 
-    updateHovered()
+    RunService:BindToRenderStep("_KDKit.GUI.Button.updateHovered", Enum.RenderPriority.Input.Value + 1, updateHovered)
 
-    if S.mouseActive then
-        if S.mouseHovered == S.mouseActive then
-            S.mouseActive:mouseUp()
-        else
-            S.mouseActive:deactivateMouse()
+    S.recentMouseMovementCausedByTouchInput = false
+    UserInputService.InputChanged:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseMovement then
+            S.recentMouseMovementCausedByTouchInput = false
         end
-    end
-end)
+    end)
+
+    UserInputService.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.Touch then
+            S.recentMouseMovementCausedByTouchInput = true
+        elseif input.UserInputType ~= Enum.UserInputType.MouseButton1 then
+            return
+        end
+
+        updateHovered()
+
+        if S.mouseHovered then
+            S.mouseHovered:mouseDown()
+        end
+    end)
+
+    UserInputService.InputEnded:Connect(function(input)
+        if
+            input.UserInputType ~= Enum.UserInputType.MouseButton1
+            and input.UserInputType ~= Enum.UserInputType.Touch
+        then
+            return
+        end
+
+        updateHovered()
+
+        if S.mouseActive then
+            if S.mouseHovered == S.mouseActive then
+                S.mouseActive:mouseUp()
+            else
+                S.mouseActive:deactivateMouse()
+            end
+        end
+    end)
+end
 
 return Button

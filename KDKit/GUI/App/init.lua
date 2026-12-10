@@ -1,3 +1,4 @@
+local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 
 local Preload = require(script.Parent.Parent:WaitForChild("Preload"))
@@ -14,7 +15,6 @@ export type Page = T.Page
 export type Transition = T.Transition
 
 local App = {
-    folder = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui"),
     nextDisplayOrder = 0,
     appsLoadingPages = {},
 } :: AppImpl
@@ -60,7 +60,7 @@ function App.new(src)
         history = {},
     }, App) :: App
 
-    self.instance = Instance.new("ScreenGui", App.folder)
+    self.instance = Instance.new("ScreenGui", Players.LocalPlayer:WaitForChild("PlayerGui"))
     self.instance.Name = self.src:GetFullName()
     self.instance.Enabled = false
     self.instance.IgnoreGuiInset = true
