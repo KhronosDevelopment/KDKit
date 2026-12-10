@@ -454,6 +454,12 @@ describe("hugeNumber", function()
         expect(Humanize.hugeNumber(1.5e15, {})).toBe("1.5E15")
     end)
 
+    it("keeps the sign of numbers below one", function()
+        expect(Humanize.hugeNumber(-0.5, {})).toBe("-0.500")
+        expect(Humanize.hugeNumber(-0.0123456, {})).toBe("-0.0123")
+        expect(Humanize.hugeNumber(0.5, {})).toBe("0.500")
+    end)
+
     it("honours sigFigs, separator and removeTrailingZeros", function()
         expect(Humanize.hugeNumber(1234567, { sigFigs = 5 })).toBe("1.2346M")
         expect(Humanize.hugeNumber(1234567, { sigFigs = 1 })).toBe("1M")

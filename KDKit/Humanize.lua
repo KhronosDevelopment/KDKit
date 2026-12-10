@@ -751,11 +751,12 @@ function Humanize.hugeNumber(
 
     local log = math.floor(math.log10(number))
     if log < 0 then
-        return Humanize.number(number, {
-            addCommas = false,
-            decimalPlaces = (options.sigFigs or 3) - log - 1,
-            removeTrailingZeros = options.removeTrailingZeros or false,
-        })
+        return (if negative then "-" else "")
+            .. Humanize.number(number, {
+                addCommas = false,
+                decimalPlaces = (options.sigFigs or 3) - log - 1,
+                removeTrailingZeros = options.removeTrailingZeros or false,
+            })
     end
 
     local order = log // 3
