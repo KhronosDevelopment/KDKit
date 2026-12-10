@@ -1606,7 +1606,7 @@ end
 --[[
     Pretty self explanatory, I think.
     ```lua
-    Utils.mean({ 7, 9, 2 }) -> 7
+    Utils.mean({ 7, 9, 2 }) -> 6
     Utils.mean({ 3, 8 }) -> 5.5
     ```
 --]]
