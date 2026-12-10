@@ -203,7 +203,7 @@ function Utils.retry<Ret...>(
     expBackoffRate = expBackoffRate or 2
     assert(expBackoffRate)
 
-    maxWait = (expBackoffRate ^ 6 * waitAfterFailure) or 60
+    maxWait = maxWait or expBackoffRate ^ 6 * waitAfterFailure
     assert(maxWait)
 
     local backoff = waitAfterFailure
