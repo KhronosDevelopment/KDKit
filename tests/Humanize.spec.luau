@@ -268,6 +268,12 @@ describe("plural", function()
         expect(Humanize.plural("lens")).toBe("lens")
         expect(Humanize.plural("lens", nil, true)).toBe("lenses")
     end)
+
+    it("honours skipAlreadyPluralCheck on the last of several words", function()
+        expect(Humanize.plural("glass lens")).toBe("glass lens")
+        expect(Humanize.plural("glass lens", nil, true)).toBe("glass lenses")
+        expect(Humanize.plural("lens!", 2, true)).toBe("lenses!")
+    end)
 end)
 
 describe("percent", function()

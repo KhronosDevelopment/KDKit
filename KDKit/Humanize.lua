@@ -530,7 +530,9 @@ function Humanize.plural(word: string, count: number?, skipAlreadyPluralCheck: b
     do
         local _, _, lastWordStart, lastWord, afterLastWord = word:find("()([A-Za-z]+%d*)()[^A-Za-z]*$")
         if lastWordStart and lastWord and afterLastWord and (lastWordStart > 1 or afterLastWord <= word:len()) then
-            return word:sub(1, lastWordStart - 1) .. Humanize.plural(lastWord, count) .. word:sub(afterLastWord)
+            return word:sub(1, lastWordStart - 1)
+                .. Humanize.plural(lastWord, count, skipAlreadyPluralCheck)
+                .. word:sub(afterLastWord)
         end
     end
 
