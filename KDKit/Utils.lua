@@ -542,9 +542,9 @@ function Utils.repr(
             else
                 if tableIndent then
                     table.insert(parts, (tableIndent :: string) .. "...")
+                else
+                    table.insert(parts, "...")
                 end
-
-                table.insert(parts, "...")
                 return false
             end
         end

@@ -731,6 +731,7 @@ describe("repr and serialization", function()
             long[i] = i
         end
         expect(Utils.repr(long, nil, 3, false)).toBe("{ [1] = 1, [2] = 2, [3] = 3, ... }")
+        expect(Utils.repr({ 1, 2, 3, 4, 5 }, nil, 3)).toBe("{\n  [1] = 1,\n  [2] = 2,\n  [3] = 3,\n  ...,\n}")
         expect(Utils.repr({ { { 1 } } }, 2, nil, false)).toContain("<table depth exceeded>")
         local cyclic: any = { 1 }
         cyclic.self = cyclic
