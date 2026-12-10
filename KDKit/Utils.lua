@@ -1226,7 +1226,9 @@ end
         then by typeof name, e.g. "CFrame" < "Vector3"
     `false` comes before `true`.
     If both `a` and `b` are arrays,  corresponding elements are compared
-    in order until a tie is broken. (similar to tuple comparison in Python)
+    in order until a tie is broken, and a shorter array that ties with the
+    start of a longer one comes first. (similar to tuple comparison in Python)
+    Keys outside the array part are ignored.
     ```lua
     Utils.compare(5, 10) -> -1
     Utils.compare(10, 10) -> 0
@@ -1235,21 +1237,22 @@ end
     Utils.compare({ "a", "b" }, { "a", "b" }) -> 0
     Utils.compare({ "a", "z" }, { "a", "y" }) -> 1
     Utils.compare({ "a", "z" }, { "b", "y" }) -> -1
+    Utils.compare({ "a" }, { "a", "b" }) -> -1
     ```
 --]]
 function Utils.compare(a: any, b: any): number
     if a == b then
         return 0
     elseif type(a) == "table" and type(b) == "table" then
-        for k, aa in a do
-            local bb = b[k]
-            local c = Utils.compare(aa, bb)
+        local na, nb = #a, #b
+        for i = 1, math.min(na, nb) do
+            local c = Utils.compare(a[i], b[i])
             if c ~= 0 then
                 return c
             end
         end
 
-        return 0
+        return if na < nb then -1 elseif na > nb then 1 else 0
     elseif a == nil then
         return 1 -- nil comes last in ascending sort
     elseif b == nil then
