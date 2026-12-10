@@ -655,7 +655,7 @@ function Button.start()
 
     -- Feel free to change. Simply:
     -- `KDKit.GUI.Button.state.sound = newSound`
-    S.sound = script:WaitForChild("defaultSound") :: Sound
+    S.sound = S.sound or script:WaitForChild("defaultSound") :: Sound
 
     -- when you interact with something that is a gui object, but not a Button
     S.other = Button.new(Instance.new("Frame")):disableAllStyling():silence():enable()
