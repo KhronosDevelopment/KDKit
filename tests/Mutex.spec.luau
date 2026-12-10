@@ -373,6 +373,22 @@ describe("Mutex", function()
             expect(m.locked).toBe(false)
         end)
 
+        it("stops a refused function so it never runs without the lock", function()
+            local m = Mutex.new()
+            local resumed = false
+            local ok = pcall(function()
+                m:lock(function(unlock)
+                    unlock(function()
+                        task.wait()
+                        resumed = true
+                    end)
+                end)
+            end)
+            expect(ok).toBe(false)
+            frames(5)
+            expect(resumed).toBe(false)
+        end)
+
         it("cannot be used after its lock was released", function()
             local m = Mutex.new()
             local saved: (() -> ()) -> ()

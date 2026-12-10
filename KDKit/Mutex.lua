@@ -142,6 +142,7 @@ function Mutex:lock<RL...>(fnToExecuteWithLock)
             elseif returnTraceback then
                 error(returnTraceback)
             elseif not self.locked and self.owner == me then
+                task.cancel(co)
                 error("[KDKit.Mutex] You may not unlock a function which yields before acquiring the mutex lock.")
             end
 
