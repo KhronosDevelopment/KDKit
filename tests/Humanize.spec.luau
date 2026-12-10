@@ -324,6 +324,15 @@ describe("number", function()
         expect(Humanize.number(1000, { decimalPlaces = 0 })).toBe("1000")
     end)
 
+    it("removes trailing zeros after an inner zero", function()
+        expect(Humanize.number(1.05, { decimalPlaces = 4 })).toBe("1.05")
+        expect(Humanize.number(0.05, {})).toBe("0.05")
+        expect(Humanize.number(-0.05, {})).toBe("-0.05")
+        expect(Humanize.number(100.5, {})).toBe("100.5")
+        expect(Humanize.number(1000.05, { addCommas = true, decimalPlaces = 3 })).toBe("1,000.05")
+        expect(Humanize.number(1000, { addCommas = true, decimalPlaces = 2 })).toBe("1,000")
+    end)
+
     it("groups thousands with commas", function()
         local cases: { { number | string } } = {
             { 0, "0" },

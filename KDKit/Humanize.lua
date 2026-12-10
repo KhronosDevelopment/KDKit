@@ -659,8 +659,8 @@ function Humanize.number(
         str = prefix .. table.concat(reversedGroups, ","):reverse() .. suffix
     end
 
-    if options.removeTrailingZeros then
-        str = (str:match("(.*%.[1-9]*)0*$") or str):gsub("%.$", "")
+    if options.removeTrailingZeros and str:find("%.") then
+        str = str:gsub("0+$", ""):gsub("%.$", "")
     end
 
     return str
