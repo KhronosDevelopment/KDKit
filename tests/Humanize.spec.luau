@@ -53,6 +53,12 @@ describe("casing", function()
         end
     end)
 
+    it("capitalises only the first word in sentence mode", function()
+        expect(Humanize.casing("hello world", "sentence")).toBe("Hello world")
+        expect(Humanize.casing("HELLO_BIG_WORLD", "sentence")).toBe("Hello big world")
+        expect(Humanize.casing("helloBigWorld", "sentence")).toBe("Hello big world")
+    end)
+
     it("handles the documented mixed input", function()
         expect(Humanize.casing("complex_-_Strings are \t REASONABLY_SUPPORTED!", "upperKebab")).toBe(
             "COMPLEX-STRINGS-ARE-REASONABLY-SUPPORTED"
@@ -207,6 +213,11 @@ describe("plural", function()
         expect(Humanize.plural("person")).toBe("people")
         expect(Humanize.plural("bus")).toBe("busses")
         expect(Humanize.plural("child")).toBe("children")
+    end)
+
+    it("keeps a capitalised irregular word capitalised", function()
+        expect(Humanize.plural("Knife")).toBe("Knives")
+        expect(Humanize.plural("Kitchen Knife")).toBe("Kitchen Knives")
     end)
 
     it("depends on the count", function()

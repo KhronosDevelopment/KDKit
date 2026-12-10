@@ -16,7 +16,7 @@ local Humanize = {
         },
         sentence = {
             transformer = function(word: string, index: number): string
-                if index == 0 then
+                if index == 1 then
                     return word:sub(1, 1):upper() .. word:sub(2):lower()
                 else
                     return word:lower()
