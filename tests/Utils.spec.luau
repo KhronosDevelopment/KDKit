@@ -417,6 +417,29 @@ describe("compare", function()
         expect(Utils.compare("a", nil)).toBe(-1)
         expect(Utils.compare(nil, nil)).toBe(0)
     end)
+
+    it("orders mismatched types by type name from either side", function()
+        expect(Utils.compare(1, "a")).toBe(-1)
+        expect(Utils.compare(1, {})).toBe(-1)
+        expect(Utils.compare(true, 1)).toBe(-1)
+        expect(Utils.compare(1, true)).toBe(1)
+        expect(Utils.compare(Vector3.zero, CFrame.identity)).toBe(1)
+        expect(Utils.compare(CFrame.identity, Vector3.zero)).toBe(-1)
+        expect(Utils.compare(Vector3.zero, 1)).toBe(1)
+        expect(Utils.compare(1, Vector3.zero)).toBe(-1)
+        expect(Utils.compare("a", Vector3.zero)).toBe(-1)
+    end)
+
+    it("orders false before true", function()
+        expect(Utils.compare(false, true)).toBe(-1)
+        expect(Utils.compare(true, false)).toBe(1)
+        expect(Utils.compare(true, true)).toBe(0)
+        expect(Utils.map(Utils.sort({ { k = true }, { k = false }, { k = true } }, "k" :: any), "k" :: any)).toEqual({
+            false,
+            true,
+            true,
+        })
+    end)
 end)
 
 describe("sorting and searching", function()

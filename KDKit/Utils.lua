@@ -1222,7 +1222,9 @@ end
         and when their types don't match:
         1 if a == nil and b ~= nil
         -1 if a ~= nil and b == nil
-        1 if type(a) > type(b)
+        otherwise by type name, e.g. "boolean" < "number" < "string" < "userdata",
+        then by typeof name, e.g. "CFrame" < "Vector3"
+    `false` comes before `true`.
     If both `a` and `b` are arrays,  corresponding elements are compared
     in order until a tie is broken. (similar to tuple comparison in Python)
     ```lua
@@ -1252,8 +1254,12 @@ function Utils.compare(a: any, b: any): number
         return 1 -- nil comes last in ascending sort
     elseif b == nil then
         return -1
-    elseif type(a) > type(b) then
-        return 1
+    elseif type(a) ~= type(b) then
+        return if type(a) < type(b) then -1 else 1
+    elseif typeof(a) ~= typeof(b) then
+        return if typeof(a) < typeof(b) then -1 else 1
+    elseif type(a) == "boolean" then
+        return if a then 1 else -1
     elseif a < b then
         return -1
     else
