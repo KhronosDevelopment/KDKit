@@ -104,7 +104,8 @@ function Utils.try<Arg..., Ret...>(func: (Arg...) -> Ret..., ...: Arg...): TryNo
         return func(...)
     end
 
-    local function buildTraceback(err: string): string
+    local function buildTraceback(thrown: unknown): string
+        local err = if type(thrown) == "string" then thrown else Utils.repr(thrown)
         local i = 2
         while true do
             local s, l, n, f = debug.info(i, "slnf")
@@ -203,7 +204,7 @@ function Utils.retry<Ret...>(
     expBackoffRate = expBackoffRate or 2
     assert(expBackoffRate)
 
-    maxWait = (expBackoffRate ^ 6 * waitAfterFailure) or 60
+    maxWait = maxWait or expBackoffRate ^ 6 * waitAfterFailure
     assert(maxWait)
 
     local backoff = waitAfterFailure
@@ -479,7 +480,7 @@ function Utils.repr(
 
     if tableIndent == nil or tableIndent == true then
         tableIndent = "  "
-    else
+    elseif tableIndent == false then
         tableIndent = nil
     end
     assert(tableIndent == nil or type(tableIndent) == "string")
@@ -493,8 +494,10 @@ function Utils.repr(
     if tx == "string" then
         return ("'%s'"):format(x)
     elseif tx == "number" then
-        if x % 1 == 0 then
+        if x % 1 == 0 and x >= -2 ^ 63 and x < 2 ^ 63 then
             return ("%d"):format(x)
+        elseif x % 1 == 0 then
+            return tostring(x)
         else
             return ("%g"):format(x)
         end
@@ -532,7 +535,7 @@ function Utils.repr(
                 )
                 if tableIndent then
                     part = (tableIndent :: string) .. part
-                    part = part:gsub("\n", "\n" .. (tableIndent :: string))
+                    part = part:gsub("\n", "\n" .. (tableIndent :: string):gsub("%%", "%%%%"))
                 end
                 table.insert(parts, part)
                 n += 1
@@ -540,9 +543,9 @@ function Utils.repr(
             else
                 if tableIndent then
                     table.insert(parts, (tableIndent :: string) .. "...")
+                else
+                    table.insert(parts, "...")
                 end
-
-                table.insert(parts, "...")
                 return false
             end
         end
@@ -575,7 +578,8 @@ function Utils.repr(
     elseif tx == "EnumItem" then
         return tostring(x)
     elseif tx == "Enum" then
-        return ("Enum.%s"):format(x)
+        local name = tostring(x)
+        return if Utils.startsWith(name, "Enum.") then name else "Enum." .. name
     elseif tx == "Instance" then
         return ("<Instance.%s> %s"):format(x.ClassName, x:GetFullName())
     else
@@ -759,8 +763,11 @@ end
     Returns a copy of the provided table whose nesting depth does not exceed the provided parameter.
     If the parameter is not a table, then it is returned without adjustment
     unless the depth parameter is < 0, then `"<exceeded maximum depth>"` is returned.
+    Each level of nesting uses up one depth, so a table's values are truncated at depth 0.
     ```lua
-    Utils.truncateAfterMaxDepth({ a = 1, b = 2, c = { 1, 2, 3 }}, 1) -> { a = 1, b = 2, c = "<exceeded maximum depth>" }
+    Utils.truncateAfterMaxDepth({ a = 1, c = { 1, 2 } }, 2) -> { a = 1, c = { 1, 2 } }
+    Utils.truncateAfterMaxDepth({ a = 1, c = { 1, 2 } }, 1) -> { a = 1, c = { "<exceeded maximum depth>", "<exceeded maximum depth>" } }
+    Utils.truncateAfterMaxDepth({ a = 1, c = { 1, 2 } }, 0) -> { a = "<exceeded maximum depth>", c = "<exceeded maximum depth>" }
     ```
 --]]
 function Utils.truncateAfterMaxDepth(x: any, depth: number): any
@@ -782,6 +789,8 @@ end
 --[[
     Returns a *deep copy* of the table, which is guaranteed to be generally serializable, while losing as little information as possible.
     Specifically designed to be serialized via JSON.
+    A stringified key that collides with another key gets a " (2)", " (3)", ... suffix,
+    so `{ [1] = "a", ["1"] = "b" }` becomes `{ ["1"] = "b", ["1 (2)"] = "a" }`.
     ```lua
     Utils.makeSerializable({ "hi", true, workspace.MyPart, Enum.Material.Wood, { "sub table", value = 123 } })
      -> { "hi", true, "<Instance.Part> Workspace.MyPart", "Enum.Material.Wood", { ["1"] = "sub table", value = 123 } }
@@ -798,7 +807,7 @@ function Utils.makeSerializable(tab: any, alreadySeen: { [{ any }]: boolean }?):
     assert(alreadySeen)
 
     local isLinearArray = Utils.isLinearArray(tab)
-    local copy = table.create(if isLinearArray then #tab else 16)
+    local copy: { [any]: any } = table.create(if isLinearArray then #tab else 16)
 
     if alreadySeen[tab] then
         return "<cyclic table detected> " .. tostring(tab)
@@ -811,7 +820,13 @@ function Utils.makeSerializable(tab: any, alreadySeen: { [{ any }]: boolean }?):
         -- If the table can be represented as an array (with continuous increasing integer keys)
         -- then do so. Otherwise, stringify all of the keys and go full hashmap.
         if not isLinearArray and type(key) ~= "string" then
-            key = Utils.repr(key)
+            local name = Utils.repr(key)
+            key = name
+            local n = 1
+            while copy[key] ~= nil or rawget(tab, key) ~= nil do
+                n += 1
+                key = ("%s (%d)"):format(name, n)
+            end
         end
 
         -- values must be primitive or serializable tables
@@ -1221,9 +1236,14 @@ end
         1 if a > b
         and when their types don't match:
         1 if a == nil and b ~= nil
-        1 if type(a) > type(b)
+        -1 if a ~= nil and b == nil
+        otherwise by type name, e.g. "boolean" < "number" < "string" < "userdata",
+        then by typeof name, e.g. "CFrame" < "Vector3"
+    `false` comes before `true`.
     If both `a` and `b` are arrays,  corresponding elements are compared
-    in order until a tie is broken. (similar to tuple comparison in Python)
+    in order until a tie is broken, and a shorter array that ties with the
+    start of a longer one comes first. (similar to tuple comparison in Python)
+    A table with any key outside 1..#t is an error: records have no order.
     ```lua
     Utils.compare(5, 10) -> -1
     Utils.compare(10, 10) -> 0
@@ -1232,25 +1252,45 @@ end
     Utils.compare({ "a", "b" }, { "a", "b" }) -> 0
     Utils.compare({ "a", "z" }, { "a", "y" }) -> 1
     Utils.compare({ "a", "z" }, { "b", "y" }) -> -1
+    Utils.compare({ "a" }, { "a", "b" }) -> -1
     ```
 --]]
+local function assertOrderable(t: { [any]: any }, n: number)
+    for k in t do
+        if type(k) ~= "number" or k < 1 or k > n or k % 1 ~= 0 then
+            error(
+                ("[KDKit.Utils] compare can only order arrays, but got a table with the key %s"):format(Utils.repr(k)),
+                3
+            )
+        end
+    end
+end
+
 function Utils.compare(a: any, b: any): number
     if a == b then
         return 0
     elseif type(a) == "table" and type(b) == "table" then
-        for k, aa in a do
-            local bb = b[k]
-            local c = Utils.compare(aa, bb)
+        local na, nb = #a, #b
+        assertOrderable(a, na)
+        assertOrderable(b, nb)
+        for i = 1, math.min(na, nb) do
+            local c = Utils.compare(a[i], b[i])
             if c ~= 0 then
                 return c
             end
         end
 
-        return 0
+        return if na < nb then -1 elseif na > nb then 1 else 0
     elseif a == nil then
         return 1 -- nil comes last in ascending sort
-    elseif type(a) > type(b) then
-        return 1
+    elseif b == nil then
+        return -1
+    elseif type(a) ~= type(b) then
+        return if type(a) < type(b) then -1 else 1
+    elseif typeof(a) ~= typeof(b) then
+        return if typeof(a) < typeof(b) then -1 else 1
+    elseif type(a) == "boolean" then
+        return if a then 1 else -1
     elseif a < b then
         return -1
     else
@@ -1582,7 +1622,7 @@ end
 --[[
     Pretty self explanatory, I think.
     ```lua
-    Utils.mean({ 7, 9, 2 }) -> 7
+    Utils.mean({ 7, 9, 2 }) -> 6
     Utils.mean({ 3, 8 }) -> 5.5
     ```
 --]]
@@ -1646,7 +1686,7 @@ end
 function Utils.indent(str: string, using: string?): string
     using = using or "    "
     assert(using)
-    return using .. str:gsub("\n", "\n" .. using)
+    return using .. str:gsub("\n", "\n" .. using:gsub("%%", "%%%%"))
 end
 
 --[[

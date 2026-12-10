@@ -142,6 +142,7 @@ function Mutex:lock<RL...>(fnToExecuteWithLock)
             elseif returnTraceback then
                 error(returnTraceback)
             elseif not self.locked and self.owner == me then
+                task.cancel(co)
                 error("[KDKit.Mutex] You may not unlock a function which yields before acquiring the mutex lock.")
             end
 
@@ -158,13 +159,16 @@ function Mutex:lock<RL...>(fnToExecuteWithLock)
             assert(false)
         end
 
-        return Utils.ensure(function()
-            me = self:newOwner()
-        end, runWithoutYielding)
+        local result = Utils.try(runWithoutYielding)
+        self:wait()
+        me = self:newOwner()
+        return result:raise():result()
     end
 
     return Utils.ensure(function()
-        self.locked = false
+        if self.owner == me then
+            self.locked = false
+        end
     end, fnToExecuteWithLock, unlock)
 end
 

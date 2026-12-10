@@ -16,7 +16,7 @@ local Humanize = {
         },
         sentence = {
             transformer = function(word: string, index: number): string
-                if index == 0 then
+                if index == 1 then
                     return word:sub(1, 1):upper() .. word:sub(2):lower()
                 else
                     return word:lower()
@@ -101,119 +101,7 @@ local Humanize = {
             name = "second",
         },
     } :: { TimeUnit },
-    IRREGULAR_NOUNS_PLURALIZATION = {
-        -- Based on this list, from an American perspective: http://www.esldesk.com/vocabulary/irregular-nouns
-        -- There are a couple of words that have different plural versions depending on the context (i.e. "There are 10 fish in my aquarium." and "I caught 2 fishes today, 15 salmon and 10 tuna.")
-        -- and for those words, I just went with what seemed more "generally appropriate". I marked those words as "overgeneralized".
-        addendum = "addenda",
-        alga = "algae",
-        alumna = "alumnae",
-        alumnus = "alumni",
-        analysis = "analyses",
-        antenna = "antennae", -- overgeneralized
-        apparatus = "apparatuses",
-        appendix = "appendices", -- overgeneralized
-        axis = "axes",
-        bacillus = "bacilli",
-        bacterium = "bacteria",
-        basis = "bases",
-        beau = "beaux",
-        bison = "bison",
-        -- buffalo overgeneralized to buffalos by default
-        bureau = "bureaus",
-        bus = "busses",
-        cactus = "cacti", -- overgeneralized
-        calf = "calves",
-        child = "children",
-        corps = "corps",
-        corpus = "corpora", -- overgeneralized
-        crisis = "crises",
-        criterion = "criteria",
-        curriculum = "curricula",
-        datum = "data",
-        deer = "deer",
-        die = "dice",
-        dwarf = "dwarves", -- overgeneralized
-        diagnosis = "diagnoses",
-        echo = "echoes",
-        elf = "elves",
-        ellipsis = "ellipses",
-        embargo = "embargoes",
-        emphasis = "emphases",
-        erratum = "errata",
-        fireman = "firemen",
-        fish = "fish", -- overgeneralized
-        focus = "focuses",
-        foot = "feet",
-        -- formula overgeneralized to formulas by default
-        fungus = "fungi",
-        genus = "genera",
-        goose = "geese",
-        half = "halves",
-        hero = "heroes",
-        hippopotamus = "hippopotami", -- overgeneralized
-        hoof = "hooves", -- overgeneralized
-        hypothesis = "hypotheses",
-        index = "indices", -- overgeneralized
-        knife = "knives",
-        leaf = "leaves",
-        life = "lives",
-        loaf = "loaves",
-        louse = "lice",
-        man = "men",
-        matrix = "matrices",
-        means = "means",
-        medium = "media",
-        memorandum = "memoranda",
-        millennium = "milennia", -- overgeneralized
-        moose = "moose",
-        mosquito = "mosquitoes",
-        mouse = "mice",
-        nebula = "nebulae", -- overgeneralized
-        neurosis = "neuroses",
-        nucleus = "nuclei",
-        oasis = "oases",
-        octopus = "octopi", -- overgeneralized
-        ovum = "ova",
-        ox = "oxen",
-        paralysis = "paralyses",
-        parenthesis = "parentheses",
-        person = "people",
-        phenomenon = "phenomena",
-        potato = "potatoes",
-        radius = "radii", -- overgeneralized
-        scarf = "scarves", -- overgeneralized
-        self = "selves",
-        series = "series",
-        sheep = "sheep",
-        shelf = "shelves",
-        scissors = "scissors",
-        species = "species",
-        stimulus = "stimuli",
-        stratum = "strata",
-        syllabus = "syllabi", -- overgeneralized
-        -- symposium overgeneralized to symposiums by default
-        synthesis = "syntheses",
-        synopsis = "synopses",
-        tableau = "tableaux",
-        that = "those",
-        thesis = "theses",
-        thief = "thieves",
-        this = "these",
-        tomato = "tomatoes",
-        tooth = "teeth",
-        torpedo = "torpedoes",
-        vertebra = "vertebrae",
-        veto = "vetoes",
-        vita = "vitae",
-        watch = "watches",
-        wife = "wives",
-        wolf = "wolves",
-        woman = "women",
-    } :: { [string]: string },
 }
-
-Humanize.IRREGULAR_NOUNS_SINGULARIZATION = Utils.invert(Humanize.IRREGULAR_NOUNS_PLURALIZATION)
 
 --[[
     This function is mostly used internally by Humanize.casing(...) which converts between cases,
@@ -353,7 +241,7 @@ function Humanize.list(array: { string }, maxItems: number?, name: string?)
 
         if extra > 0 then
             table.insert(items, ("and %d other %s"):format(extra, Humanize.plural(name, extra)))
-        else
+        elseif n > 1 then
             items[n] = "and " .. items[n]
         end
 
@@ -380,8 +268,10 @@ end
     If a timestamp is not provided, then the current time will be used.
     If a format is not specified, then an iso8601-like format will be used. Specifically, `YYYY-MM-DD HH:MM:SS PP`.
     By default a timezone will be appended if rendered on the server, and no timezone if rendered on the client.
+    The timezone is the one in effect at the timestamp (e.g. PDT in summer, PST in winter), or UTC for a "!" format.
     ```lua
     Humanize.timestamp(0, nil, true) -> "1970-01-01 12:00:00 AM GMT"
+    Humanize.timestamp(0, "!%Y-%m-%d %H:%M", true) -> "1970-01-01 00:00 UTC"
     ```
 --]]
 function Humanize.timestamp(unixTimestamp: number, format: string?, addTimezone: boolean?): string
@@ -392,13 +282,15 @@ function Humanize.timestamp(unixTimestamp: number, format: string?, addTimezone:
         addTimezone = true
     end
 
-    local str = os.date(format or "%Y-%m-%d %I:%M:%S %p", unixTimestamp)
+    format = format or "%Y-%m-%d %I:%M:%S %p"
+    local str = os.date(format, unixTimestamp)
 
     if addTimezone then
-        str ..= " " .. Humanize.casing(
-            os.date("%Z"), -- ex: "Pacific Daylight Time"
-            "upper_acronym"
-        )
+        local zone = if format:sub(1, 1) == "!" then "UTC" else os.date("%Z", unixTimestamp)
+        if zone:find("%s") then
+            zone = Humanize.casing(zone, "upperAcronym")
+        end
+        str ..= " " .. zone
     end
 
     return str
@@ -434,11 +326,12 @@ end
     Humanize.timeDelta(3600) -> "1 hour"
     Humanize.timeDelta(86400) -> "1 day"
     Humanize.timeDelta(86400 * 7) -> "1 week"
-    Humanize.timeDelta(86400 * 365) -> "1 year"
+    Humanize.timeDelta(86400 * 365) -> "52 weeks" -- a year is 365.2425 days
+    Humanize.timeDelta(86400 * 366) -> "1 year"
 
     Humanize.timeDelta(10, true) -> "10s"
     Humanize.timeDelta(300, true) -> "5m"
-    Humanize.timeDelta(86400 * 365, true) -> "1y"
+    Humanize.timeDelta(86400 * 366, true) -> "1y"
 
     Humanize.timeDelta(-10, true) -> "-10s"
     Humanize.timeDelta(-86400 * 7 * 3) -> "-3 weeks"
@@ -464,106 +357,151 @@ function Humanize.timeDelta(seconds: number, short: boolean?): string
     end
 end
 
---[[
-    Makes a best effort to detect if a phrase is already plural.
-    Used in `Humanize.plural` to prevent double-pluralization
---]]
-function Humanize.isPlural(word: string): boolean
-    do
-        local found, _, lastWord = word:find("([A-Za-z]+)[^A-Za-z]*$")
-        if found and lastWord then
-            word = lastWord
+local function isSpaceByte(byte: number): boolean
+    return byte == 32 or (byte >= 9 and byte <= 13)
+end
+
+local function isLetterByte(byte: number): boolean
+    return (byte >= 65 and byte <= 90) or (byte >= 97 and byte <= 122) or byte >= 128
+end
+
+local function isDigitByte(byte: number): boolean
+    return byte >= 48 and byte <= 57
+end
+
+local TRAILING_PUNCTUATION = { [33] = true, [44] = true, [46] = true, [58] = true, [59] = true, [63] = true }
+local CLOSING_BRACKETS = { [41] = 40, [93] = 91 }
+
+local function qualifiedPhraseEnd(phrase: string): number
+    local finish = #phrase
+    while finish > 0 do
+        local byte = string.byte(phrase, finish)
+        local opener = CLOSING_BRACKETS[byte]
+        if isSpaceByte(byte) or TRAILING_PUNCTUATION[byte] then
+            finish -= 1
+        elseif opener then
+            local depth, i = 0, finish
+            while i > 0 do
+                local b = string.byte(phrase, i)
+                if b == byte then
+                    depth += 1
+                elseif b == opener then
+                    depth -= 1
+                    if depth == 0 then
+                        break
+                    end
+                end
+                i -= 1
+            end
+            repeat
+                i -= 1
+            until i <= 0 or not isSpaceByte(string.byte(phrase, i))
+            if i <= 0 then
+                break
+            end
+            finish = i
+        else
+            local i = finish
+            while i > 0 and not isSpaceByte(string.byte(phrase, i)) do
+                if isLetterByte(string.byte(phrase, i)) then
+                    return finish
+                end
+                i -= 1
+            end
+            finish = i
         end
     end
+    return finish
+end
 
-    word = word:lower()
-
-    if Humanize.IRREGULAR_NOUNS_SINGULARIZATION[word] then
-        return true
+local function lastWordBefore(phrase: string, limit: number): (number?, number?)
+    local last = limit
+    while last > 0 and not isLetterByte(string.byte(phrase, last)) do
+        last -= 1
+    end
+    if last == 0 then
+        return nil, nil
     end
 
-    if
-        word:match("ies$")
-        or word:match("ves$")
-        or word:match("sses$")
-        or word:match("shes$")
-        or word:match("ches$")
-        or word:match("xes$")
-        or word:match("zes$")
-    then
-        return true
+    local start, finish = last, last
+    while start > 1 and isLetterByte(string.byte(phrase, start - 1)) do
+        start -= 1
     end
-
-    -- Generic "...s" plural.
-    --
-    -- Exclude several common singular endings so things like
-    -- "glass", "status", etc. aren't assumed to already be plural.
-    if word:match("s$") and not word:match("ss$") and not word:match("us$") and not word:match("is$") then
-        return true
+    while finish < limit and isDigitByte(string.byte(phrase, finish + 1)) do
+        finish += 1
     end
+    return start, finish
+end
 
-    return false
+local function findNoun(phrase: string): (number?, number?)
+    local limit = qualifiedPhraseEnd(phrase)
+    local core = phrase:sub(1, limit)
+    local hasWordBefore = false
+    local tokenStart, tokenEnd = core:find("%S+")
+    while tokenStart and tokenEnd do
+        local token = core:sub(tokenStart, tokenEnd):lower()
+        if hasWordBefore and (token == "of" or token == "o'") then
+            return lastWordBefore(phrase, tokenStart - 1)
+        end
+        hasWordBefore = hasWordBefore or token:find("[a-z\128-\255]") ~= nil
+        tokenStart, tokenEnd = core:find("%S+", tokenEnd + 1)
+    end
+    return lastWordBefore(phrase, limit)
 end
 
 --[[
-    Pluralizes the provided word, optionally based on a number.
-    Reasonably handles most irregular nouns, like "bus" -> "busses".
+    Pluralizes a phrase, optionally based on a count, and returns `plural` verbatim when it is given.
+
+    The noun is the word before the first "of" / "o'" ("Crate of Eggs" -> "Crates of Eggs"), otherwise the last word
+    (a run of letters, with any digits glued to its end), ignoring trailing whitespace, punctuation, bracketed groups and
+    words without letters, which are all kept after it ("Item 2" -> "Items 2", "Log (Oak)" -> "Logs (Oak)").
+    The noun gets "ies" for a consonant followed by "y", "es" after s, sh, ch, x or z, and "s" otherwise; the ending is
+    upper case when the whole phrase has at least two letters A-Z and none a-z. There is no check for an already plural
+    phrase ("Cherries" -> "Cherrieses"): pass `plural` for those, and for irregular (knives, mice) and uncountable (fish)
+    nouns. Rich text tags aren't supported.
 
     ```lua
     Humanize.plural("item") -> "items"
-    Humanize.plural("knife") -> "knives"
-    Humanize.plural("Option") -> "Options"
-    Humanize.plural("LIST") -> "LISTS"
-    Humanize.plural("example", 5) -> "examples"
     Humanize.plural("example", 1) -> "example"
     Humanize.plural("example", 0) -> "examples"
-    Humanize.plural("STUFF", 5) -> "STUFFS"
-    Humanize.plural("fish", 5) -> "fish"
+    Humanize.plural("Boxed Memory") -> "Boxed Memories"
+    Humanize.plural("Large LED") -> "Large LEDs"
+    Humanize.plural("LED") -> "LEDS"
+    Humanize.plural("Ghastly Seed (2025)") -> "Ghastly Seeds (2025)"
+    Humanize.plural("Bag o' Gold") -> "Bags o' Gold"
+    Humanize.plural("Cherries") -> "Cherrieses"
+    Humanize.plural("Cherries", 2, "Cherries") -> "Cherries"
+    Humanize.plural("Knife", 3, "Knives") -> "Knives"
+    Humanize.plural("Knife", 1, "Knives") -> "Knife"
     ```
 --]]
-function Humanize.plural(word: string, count: number?, skipAlreadyPluralCheck: boolean?): string
+function Humanize.plural(word: string, count: number?, plural: string?): string
     if count == 1 then
         return word
+    elseif plural then
+        return plural
     end
 
-    do
-        local lastWordStart, lastWordEnd, lastWord = word:find("([A-Za-z]+)[^A-Za-z]*$")
-        if lastWordStart and lastWordEnd and lastWord and (lastWordStart > 1 or lastWordEnd < word:len()) then
-            return word:sub(1, lastWordStart - 1) .. Humanize.plural(lastWord, count) .. word:sub(lastWordEnd + 1)
-        end
-    end
-
-    local irregularPluralVersion = Humanize.IRREGULAR_NOUNS_PLURALIZATION[word:lower()]
-    if irregularPluralVersion then
-        if Utils.isUpper(word) then
-            return irregularPluralVersion:upper()
-        elseif Utils.isLower(word) then
-            return irregularPluralVersion:lower()
-        else
-            return Humanize.casing(irregularPluralVersion, "sentence")
-        end
-    end
-
-    if not skipAlreadyPluralCheck and Humanize.isPlural(word) then
+    local start, finish = findNoun(word)
+    if not start or not finish then
         return word
     end
 
-    local ending = "s"
-    if
-        Utils.endsWith(word, "s")
-        or Utils.endsWith(word, "sh")
-        or Utils.endsWith(word, "ch")
-        or Utils.endsWith(word, "z")
-        or Utils.endsWith(word, "x")
-    then
+    local stemEnd, ending = finish, "s"
+    local lower = word:sub(start, finish):lower()
+    local last, lastTwo = lower:sub(-1), lower:sub(-2)
+    if lastTwo:match("^[b-df-hj-np-tv-xz]y$") then
+        stemEnd, ending = finish - 1, "ies"
+    elseif last == "s" or last == "x" or last == "z" or lastTwo == "sh" or lastTwo == "ch" then
         ending = "es"
     end
 
-    if Utils.isUpper(word) then
+    local _, upperLetters = word:gsub("[A-Z]", "")
+    if upperLetters >= 2 and not word:find("[a-z]") then
         ending = ending:upper()
     end
 
-    return word .. ending
+    return word:sub(1, stemEnd) .. ending .. word:sub(finish + 1)
 end
 
 --[[
@@ -655,8 +593,8 @@ function Humanize.number(
         str = prefix .. table.concat(reversedGroups, ","):reverse() .. suffix
     end
 
-    if options.removeTrailingZeros then
-        str = (str:match("(.*%.[1-9]*)0*$") or str):gsub("%.$", "")
+    if options.removeTrailingZeros and str:find("%.") then
+        str = str:gsub("0+$", ""):gsub("%.$", "")
     end
 
     return str
@@ -669,24 +607,34 @@ function Humanize.integer(number: number): string
     return Humanize.number(number, { addCommas = true, decimalPlaces = 0 })
 end
 
+local function truncate(number: number): number
+    return (if number < 0 then math.ceil(number) else math.floor(number)) + 0 -- + 0 turns -0 into 0
+end
+
 --[[
     Formats a number which represents money. Always rounds towards 0.
-    You may specify whether or not you want to include cents (default: yes) and optionally a unit (default: none).
+    You may specify whether or not you want to include cents (default: yes, but omitted when zero) and optionally a unit (default: none).
     ```lua
-    "$" .. Humanize.money(1) -> "$1.00"
+    "$" .. Humanize.money(1) -> "$1"
+    "$" .. Humanize.money(1.5) -> "$1.50"
     "$" .. Humanize.money(15.8277) -> "$15.82"
     Humanize.money(25.87, true) -> "25"
     Humanize.money(13, true) -> "13"
     Humanize.money(5, true, "dollar") -> "5 dollars"
-    Humanize.money(3, true, "gem") -> "5 gems"
+    Humanize.money(3, true, "gem") -> "3 gems"
     Humanize.money(85.98, false, "pound") -> "85.98 pounds"
     ```
 --]]
 function Humanize.money(number: number, noCents: boolean?, unit: string?): string
     if noCents then
-        number = math.floor(number)
+        number = truncate(number)
     else
-        number = math.floor(number) + math.floor((number % 1) * 100) / 100
+        local cents = number * 100
+        local nearest = math.round(cents)
+        if math.abs(cents - nearest) <= math.abs(cents) * 1e-12 then
+            cents = nearest
+        end
+        number = truncate(cents) / 100
     end
 
     local result, _ = Humanize.number(number, {
@@ -707,6 +655,10 @@ function Humanize.money(number: number, noCents: boolean?, unit: string?): strin
 end
 
 --[[
+    Shortens a number to a few significant figures and a suffix (k, M, B, T, then E15, E18, ...). Options:
+        - sigFigs (3)                : how many significant figures to keep (a whole number from 1 to 100)
+        - removeTrailingZeros (true) : should redundant zeros after the radix get removed? (e.g. 1.50k vs 1.5k)
+        - separator ("")             : placed between the number and its suffix
     ```lua
     Humanize.hugeNumber(1.23456789, {}) -> "1.23"
     Humanize.hugeNumber(12.3456789, {}) -> "12.3"
@@ -723,6 +675,16 @@ end
     Humanize.hugeNumber(1234.56e9, {}) -> "1.23T"
     Humanize.hugeNumber(12345.6e9, {}) -> "12.3T"
     Humanize.hugeNumber(123456.e9, {}) -> "123T"
+    Humanize.hugeNumber(0.012345, {}) -> "0.0123"
+    Humanize.hugeNumber(0.5, {}) -> "0.5"
+    Humanize.hugeNumber(12345, { sigFigs = 1 }) -> "10k"
+    Humanize.hugeNumber(1500, { removeTrailingZeros = false }) -> "1.50k"
+    Humanize.hugeNumber(0.5, { removeTrailingZeros = false }) -> "0.500"
+    Humanize.hugeNumber(1500, { separator = " " }) -> "1.5 k"
+    Humanize.hugeNumber(1.7976931348623157e308, {}) -> "180E306"
+    Humanize.hugeNumber(math.huge, {}) -> "∞"
+    Humanize.hugeNumber(-math.huge, {}) -> "-∞"
+    Humanize.hugeNumber(0 / 0, {}) -> "NaN"
     ```
 --]]
 local SUFFIXES = { "", "k", "M", "B", "T" }
@@ -730,40 +692,50 @@ function Humanize.hugeNumber(
     number: number,
     options: { sigFigs: number?, removeTrailingZeros: boolean?, separator: string? }
 ): string
-    local negative = number < 0
-    number = math.abs(number)
-    if number == 0 then
+    local sigFigs = options.sigFigs or 3
+    if sigFigs ~= sigFigs // 1 or sigFigs < 1 then
+        error(`Humanize.hugeNumber: sigFigs must be a whole number >= 1, got {sigFigs}`)
+    elseif sigFigs > 100 then
+        error(`Humanize.hugeNumber: sigFigs must be at most 100, got {sigFigs}`)
+    end
+
+    if number ~= number then
+        return "NaN"
+    elseif number == 0 then
         return "0"
     end
 
-    local log = math.floor(math.log10(number))
-    if log < 0 then
-        return Humanize.number(number, {
-            addCommas = false,
-            decimalPlaces = (options.sigFigs or 3) - log - 1,
-            removeTrailingZeros = options.removeTrailingZeros or false,
-        })
+    local sign = if number < 0 then "-" else ""
+    if math.abs(number) == math.huge then
+        return sign .. "∞"
     end
 
-    local order = log // 3
-    local normalized = number / (1000 ^ order)
-    local dp = (options.sigFigs or 3) - (log % 3) - 1
+    local first, rest, exponentText = ("%." .. (sigFigs - 1) .. "e")
+        :format(math.abs(number))
+        :match("^(%d)%.?(%d*)e(.+)$")
+    local digits = assert(first) .. assert(rest)
+    local exponent = assert(tonumber(exponentText))
 
-    local suffix = SUFFIXES[order + 1]
-    if not suffix then
-        suffix = "E" .. (order * 3)
+    local text: string, suffix: string?
+    if exponent < 0 then
+        text = "0." .. ("0"):rep(-exponent - 1) .. digits
+    else
+        local whole = exponent % 3 + 1
+        text = if #digits > whole
+            then digits:sub(1, whole) .. "." .. digits:sub(whole + 1)
+            else digits .. ("0"):rep(whole - #digits)
+        local order = exponent // 3
+        suffix = SUFFIXES[order + 1] or "E" .. order * 3
     end
 
-    return table.concat({
-        if negative then "-" else "",
-        Humanize.number(normalized, {
-            addCommas = false,
-            decimalPlaces = dp,
-            removeTrailingZeros = options.removeTrailingZeros,
-        }),
-        options.separator or "",
-        suffix,
-    })
+    if options.removeTrailingZeros ~= false and text:find(".", 1, true) then
+        text = text:gsub("0+$", ""):gsub("%.$", "")
+    end
+
+    if suffix then
+        return sign .. text .. (options.separator or "") .. suffix
+    end
+    return sign .. text
 end
 
 function Humanize.shortMoney(number: number): string

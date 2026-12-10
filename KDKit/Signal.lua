@@ -100,9 +100,9 @@ function Signal:wait(timeout, warnAfter)
         warnAfter = math.max(5, timeout / 2)
     end
 
-    local args = nil
+    local args = nil :: { n: number, [number]: any }?
     local function fn(...)
-        args = { ... }
+        args = table.pack(...)
     end
     self.waiting[fn] = true
 
@@ -114,7 +114,7 @@ function Signal:wait(timeout, warnAfter)
         task.wait()
 
         if args then
-            return table.unpack(args)
+            return table.unpack(args, 1, args.n)
         end
 
         if not self.waiting[fn] then
@@ -123,6 +123,7 @@ function Signal:wait(timeout, warnAfter)
 
         now = os.clock()
         if now >= timeoutAt then
+            self.waiting[fn] = nil
             error("Signal wait timed out.")
         elseif now >= warnAt then
             warn(

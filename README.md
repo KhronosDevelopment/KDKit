@@ -64,6 +64,35 @@ KDKit is comprised of mostly-separable unique modules. Each module contains its 
 | [KDKit.Time](KDKit/Time.lua)                       | Synchronized UTC time, since `os.time()` is woefully unreliable.                                                                                   |
 | [KDKit.Utils](KDKit/Utils.lua)                     | Expansive collection of many utility functions, such as: `min`, `max`, `sum`, `median`, `any` etc.                                                 |
 
+## Testing
+
+[`testing/`](testing) is a [Lune](https://lune-org.github.io/docs) test runner for any Rojo project, KDKit included. It is not part of the Rojo tree, so nothing in it syncs into the game.
+
+Each run copies the project's Rojo tree (from `default.project.json`) into its own `tests/.run-<id>/` folder, so runs can go in parallel. Files in `tests/stubs/` replace the modules at the same paths. The runner then installs the Roblox globals that Lune lacks (datatypes, `task`, `Random`, and a `game` with stub `HttpService` and `RunService`) and runs every `tests/**/*.spec.luau`. Specs load modules through an alias that points at the copied tree, `@game` by default. Lune Instances have no signals, `WaitForChild` or physics, so this suits modules that are pure logic.
+
+To use it in a game that has KDKit as a submodule at `external/KDKit`, add `tests/init.luau`:
+
+```lua
+require("./external/KDKit/testing").run({ testing = "external/KDKit/testing" })
+```
+
+Then write a spec, e.g. `tests/ReplicatedStorage/Thing.spec.luau`:
+
+```lua
+local spec = require("@testing/spec")
+local Thing = require("@game/ReplicatedStorage/Thing")
+
+spec.describe("Thing", function()
+    spec.it("adds", function()
+        spec.expect(Thing.add(1, 2)).toBe(3)
+    end)
+end)
+```
+
+Run `lune run tests` from the project root, or `lune run tests <filter>` to run only the spec files whose path contains `<filter>`. Add `tests/.run-*/` to `.gitignore` and `.styluaignore`.
+
+KDKit's own specs are in [`tests/`](tests), and they load modules through `@KDKit/<Module>`.
+
 ## Installation
 
 ### Manual

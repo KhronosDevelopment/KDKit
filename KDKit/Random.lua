@@ -43,7 +43,7 @@ function KDRandom.iLinearChoices<V>(options: { V }, k: number): { V }
 
     local choices = {}
     for r = n, n - k + 1, -1 do
-        table.insert(choices, table.remove(options, KDRandom.number(1, r)) :: V)
+        table.insert(choices, table.remove(options, KDRandom.integer(1, r)) :: V)
     end
 
     return choices

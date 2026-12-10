@@ -6,6 +6,7 @@
     maid:give(Instance.new("Part", workspace))
     maid:clean() -- destroys the part
     ```
+    `maid:clean()` also cleans tasks given to the maid by cleanups while it runs, so the maid is empty afterwards.
 --]]
 
 local RunService = game:GetService("RunService")
@@ -88,11 +89,20 @@ function Maid:clean(task, skipDebugProfile)
     end
 
     if task == nil then
-        for t in self.RBXScriptConnectionTasks do
-            self:clean(t, true)
-        end
-        for t in self.tasks do
-            self:clean(t, true)
+        while true do
+            task = next(self.RBXScriptConnectionTasks)
+            if task then
+                self:clean(task, true)
+                continue
+            end
+
+            task = next(self.tasks)
+            if task then
+                self:clean(task, true)
+                continue
+            end
+
+            break
         end
         if not skipDebugProfile then
             debug.profileend()
