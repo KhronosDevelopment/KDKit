@@ -89,6 +89,47 @@ function Preload.ensureDescendants(instance: Instance, N: number?): Instance
     return instance
 end
 
+local gameReady = false
+
+-- Client only. Waits for `game.Loaded`, then for PlayerScripts to hold a copy of every ModuleScript in
+-- StarterPlayerScripts (warning and returning after `copyTimeout` seconds), so that string requires
+-- into ReplicatedStorage and between modules in PlayerScripts resolve.
+function Preload.waitForGame(copyTimeout: number?)
+    if gameReady then
+        return
+    end
+    if not game:IsLoaded() then
+        game.Loaded:Wait()
+    end
+
+    local timeout = copyTimeout or 10
+    local source = game:GetService("StarterPlayer"):WaitForChild("StarterPlayerScripts")
+    local copies = game:GetService("Players").LocalPlayer:WaitForChild("PlayerScripts")
+    local deadline = os.clock() + timeout
+    for _, module in source:GetDescendants() do
+        if not module:IsA("ModuleScript") then
+            continue
+        end
+        local names: { string } = {}
+        local at: Instance = module
+        while at ~= source do
+            table.insert(names, 1, at.Name)
+            at = at.Parent :: Instance
+        end
+        local copy: Instance = copies
+        for _, name in names do
+            local child = copy:FindFirstChild(name) or copy:WaitForChild(name, math.max(deadline - os.clock(), 0.1))
+            if not child then
+                warn(`[KDKit.Preload] PlayerScripts has no copy of {module:GetFullName()} after {timeout}s`)
+                gameReady = true
+                return
+            end
+            copy = child
+        end
+    end
+    gameReady = true
+end
+
 -- TODO: utilities for preloading content assets
 
 return Preload

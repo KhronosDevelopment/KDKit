@@ -39,9 +39,7 @@ My pride and joy. A wonderfully simple interface to creating beautiful interacti
 
 Code within the `home` page:
 ```lua
-local ReplicatedFirst = game:GetService("ReplicatedFirst")
-local KDKit = ReplicatedFirst:WaitForChild("KDKit")
-local GUI = require(KDKit.GUI)
+local GUI = require("@game/ReplicatedFirst/KDKit/GUI")
 local app, page = GUI.App.loadPage(script)
 
 page.buttons.close = GUI.Button

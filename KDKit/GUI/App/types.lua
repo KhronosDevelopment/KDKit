@@ -1,5 +1,5 @@
-local Mutex = require(script.Parent.Parent.Parent:WaitForChild("Mutex"))
-local Button = require(script.Parent.Parent:WaitForChild("Button"))
+local Mutex = require("../../Mutex")
+local Button = require("../Button")
 
 export type AppImpl = {
     __index: AppImpl,

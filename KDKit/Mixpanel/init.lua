@@ -1,4 +1,4 @@
-local Client = require(script:WaitForChild("Client"))
+local Client = require("@self/Client")
 
 export type Client = Client.Client
 export type Properties = Client.Properties

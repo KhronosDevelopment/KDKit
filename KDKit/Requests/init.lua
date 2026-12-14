@@ -1,7 +1,7 @@
-local T = require(script:WaitForChild("types"))
-local Url = require(script:WaitForChild("Url"))
-local Request = require(script:WaitForChild("Request"))
-local Response = require(script:WaitForChild("Response"))
+local T = require("@self/types")
+local Url = require("@self/Url")
+local Request = require("@self/Request")
+local Response = require("@self/Response")
 
 export type Url = T.Url
 export type Request = T.Request

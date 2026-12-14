@@ -4,15 +4,15 @@ local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
-local Signal = require(script.Parent.Parent:WaitForChild("Signal"))
-local Mouse = require(script.Parent.Parent:WaitForChild("Mouse"))
-local Utils = require(script.Parent.Parent:WaitForChild("Utils"))
-local Humanize = require(script.Parent.Parent:WaitForChild("Humanize"))
+local Signal = require("../Signal")
+local Mouse = require("../Mouse")
+local Utils = require("../Utils")
+local Humanize = require("../Humanize")
 
-local Keybind = require(script:WaitForChild("Keybind"))
-local LoadingGroups = require(script:WaitForChild("LoadingGroups"))
-local S = require(script:WaitForChild("state"))
-local T = require(script:WaitForChild("types"))
+local Keybind = require("@self/Keybind")
+local LoadingGroups = require("@self/LoadingGroups")
+local S = require("@self/state")
+local T = require("@self/types")
 
 type ButtonImpl = T.ButtonImpl
 export type Button = T.Button

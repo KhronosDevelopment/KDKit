@@ -1,7 +1,7 @@
 local MemoryStoreService = game:GetService("MemoryStoreService")
 
-local Utils = require(script.Parent:WaitForChild("Utils"))
-local KDRandom = require(script.Parent:WaitForChild("Random"))
+local Utils = require("./Utils")
+local KDRandom = require("./Random")
 
 local STORE: MemoryStoreHashMap? = nil
 

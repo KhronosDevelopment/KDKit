@@ -1,10 +1,10 @@
 local HttpService = game:GetService("HttpService")
 
-local Utils = require(script.Parent.Parent:WaitForChild("Utils"))
+local Utils = require("../Utils")
 
-local T = require(script.Parent:WaitForChild("types"))
-local Url = require(script.Parent:WaitForChild("Url"))
-local Response = require(script.Parent:WaitForChild("Response"))
+local T = require("./types")
+local Url = require("./Url")
+local Response = require("./Response")
 
 type HttpRequestOptions = T.HttpRequestOptions
 type HttpResponseData = T.HttpResponseData

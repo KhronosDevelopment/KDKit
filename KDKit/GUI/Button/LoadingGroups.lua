@@ -1,5 +1,5 @@
-local LoadingGroup = require(script.Parent:WaitForChild("LoadingGroup"))
-local T = require(script.Parent:WaitForChild("types"))
+local LoadingGroup = require("./LoadingGroup")
+local T = require("./types")
 
 local LoadingGroups = {}
 
