@@ -9,8 +9,11 @@ local function modulesOnDisk(dir: string, prefix: string, out: { string })
         if fs.isDir(path) then
             table.insert(out, prefix .. name)
             modulesOnDisk(path, `{prefix}{name}/`, out)
-        elseif name ~= "init.lua" and name:match("%.lua$") then
-            table.insert(out, prefix .. name:gsub("%.lua$", ""))
+        else
+            local module = name:match("^(.+)%.luau?$")
+            if module and module ~= "init" then
+                table.insert(out, prefix .. module)
+            end
         end
     end
 end
