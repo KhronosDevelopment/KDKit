@@ -1,5 +1,8 @@
 # KDKit
 
+> [!WARNING]
+> **Archived: this repository is no longer maintained.** Since December 2026 KDKit lives inside the repository of [Farming Adventures 2](https://www.roblox.com/games/130563272190498), and that copy has diverged from this one. Projects that pin a commit of this repository keep working; nothing here will change.
+
 A collection of tools that Khronos Development uses in every game.
 
 ## Usage
