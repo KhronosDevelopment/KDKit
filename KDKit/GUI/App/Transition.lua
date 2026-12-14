@@ -1,4 +1,4 @@
-local T = require(script.Parent:WaitForChild("types"))
+local T = require("./types")
 
 type TransitionImpl = T.TransitionImpl
 export type Transition = T.Transition

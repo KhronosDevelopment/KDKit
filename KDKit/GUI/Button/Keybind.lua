@@ -1,8 +1,8 @@
 local ContextActionService = game:GetService("ContextActionService")
 
-local Humanize = require(script.Parent.Parent.Parent:WaitForChild("Humanize"))
-local Utils = require(script.Parent.Parent.Parent:WaitForChild("Utils"))
-local T = require(script.Parent:WaitForChild("types"))
+local Humanize = require("../../Humanize")
+local Utils = require("../../Utils")
+local T = require("./types")
 
 type KeybindImpl = T.KeybindImpl
 export type Keybind = T.Keybind

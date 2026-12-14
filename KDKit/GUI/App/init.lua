@@ -1,13 +1,13 @@
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 
-local Preload = require(script.Parent.Parent:WaitForChild("Preload"))
-local Utils = require(script.Parent.Parent:WaitForChild("Utils"))
-local Mutex = require(script.Parent.Parent:WaitForChild("Mutex"))
+local Preload = require("../Preload")
+local Utils = require("../Utils")
+local Mutex = require("../Mutex")
 
-local T = require(script:WaitForChild("types"))
-local Page = require(script:WaitForChild("Page"))
-local Transition = require(script:WaitForChild("Transition"))
+local T = require("@self/types")
+local Page = require("@self/Page")
+local Transition = require("@self/Transition")
 
 type AppImpl = T.AppImpl
 export type App = T.App

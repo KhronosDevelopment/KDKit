@@ -7,8 +7,7 @@ A collection of tools that Khronos Development uses in every game.
 First, [install](#installation) KDKit. Then, you can require all the tools:
 
 ```lua
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local KDKit = require(ReplicatedStorage.KDKit)
+local KDKit = require("@game/ReplicatedStorage/KDKit")
 
 KDKit.Utils
     .try(function()
@@ -26,9 +25,7 @@ KDKit.Utils
 Or, you can require individual tools:
 
 ```lua
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local KDKit = ReplicatedStorage.KDKit
-local Humanize = require(KDKit.Humanize)
+local Humanize = require("@game/ReplicatedStorage/KDKit/Humanize")
 
 for _, word in {"item", "knife", "Option", "LIST"} do
     print(('The plural of "%s" is "%s"'):format(word, Humanize.plural(word)))
@@ -37,10 +34,10 @@ end
 
 ### Starting KDKit
 
-Requiring KDKit does no work: no instances, connections or threads are created, so it can be required anywhere, including Studio's Edit mode. Call `KDKit.start()` exactly once on the server and once on the client, at boot, before anything uses `Time`, `ReplicatedValue`, `GUI.Button`, `Assembly` or `MemoryStoreMutex` (they error until then). On the client, `start()` yields until the server's remotes have replicated. Other scripts that may run before the boot script can call `KDKit.waitForStart()`.
+Requiring KDKit does no work: no instances, connections or threads are created, so it can be required anywhere, including Studio's Edit mode. Its modules require each other by string, which never waits, so a client script in `ReplicatedFirst` that requires KDKit before `game.Loaded` waits for KDKit's own modules first (the list at the top of [KDKit/init.lua](KDKit/init.lua), which a spec keeps equal to the files). Such a script calls `KDKit.Preload.waitForGame()` before it requires anything outside `ReplicatedFirst`. Call `KDKit.start()` exactly once on the server and once on the client, at boot, before anything uses `Time`, `ReplicatedValue`, `GUI.Button`, `Assembly` or `MemoryStoreMutex` (they error until then). On the client, `start()` yields until the server's remotes have replicated. Other scripts that may run before the boot script can call `KDKit.waitForStart()`.
 
 ```lua
-local KDKit = require(ReplicatedStorage:WaitForChild("KDKit"))
+local KDKit = require("@game/ReplicatedStorage/KDKit")
 KDKit.start()
 ```
 
@@ -155,8 +152,7 @@ git submodule add "https://github.com/KhronosDevelopment/KDKit" KDKit
 And you're done! Now you can use KDKit:
 
 ```lua
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local KDKit = require(ReplicatedStorage:WaitForChild("KDKit"))
+local KDKit = require("@game/ReplicatedStorage/KDKit")
 
 print(KDKit.Utils.sum({ 1, 2, 3 }))
 ```

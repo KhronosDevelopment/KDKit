@@ -1,18 +1,66 @@
 local RunService = game:GetService("RunService")
 
-local Assembly = require(script:WaitForChild("Assembly"))
-local Cryptography = require(script:WaitForChild("Cryptography"))
-local Humanize = require(script:WaitForChild("Humanize"))
-local Maid = require(script:WaitForChild("Maid"))
-local MemoryStoreMutex = require(script:WaitForChild("MemoryStoreMutex"))
-local Mixpanel = require(script:WaitForChild("Mixpanel"))
-local Mutex = require(script:WaitForChild("Mutex"))
-local Preload = require(script:WaitForChild("Preload"))
-local Random = require(script:WaitForChild("Random"))
-local ReplicatedValue = require(script:WaitForChild("ReplicatedValue"))
-local Signal = require(script:WaitForChild("Signal"))
-local Time = require(script:WaitForChild("Time"))
-local Utils = require(script:WaitForChild("Utils"))
+local MODULES = {
+    "Assembly",
+    "Cryptography",
+    "Cryptography/base64",
+    "Cryptography/sha256",
+    "GUI",
+    "GUI/Animate",
+    "GUI/App",
+    "GUI/App/Page",
+    "GUI/App/Transition",
+    "GUI/App/types",
+    "GUI/Button",
+    "GUI/Button/Keybind",
+    "GUI/Button/LoadingGroup",
+    "GUI/Button/LoadingGroups",
+    "GUI/Button/state",
+    "GUI/Button/types",
+    "Humanize",
+    "Maid",
+    "MemoryStoreMutex",
+    "Mixpanel",
+    "Mixpanel/Client",
+    "Mixpanel/HttpClient",
+    "Mouse",
+    "Mutex",
+    "Preload",
+    "Random",
+    "ReplicatedValue",
+    "Requests",
+    "Requests/Request",
+    "Requests/Response",
+    "Requests/Url",
+    "Requests/types",
+    "Signal",
+    "Time",
+    "Utils",
+}
+
+-- a client script in ReplicatedFirst can require this before the rest of KDKit has replicated
+if RunService:IsClient() and not game:IsLoaded() then
+    for _, path in MODULES do
+        local instance: Instance = script
+        for _, name in path:split("/") do
+            instance = instance:WaitForChild(name)
+        end
+    end
+end
+
+local Assembly = require("@self/Assembly")
+local Cryptography = require("@self/Cryptography")
+local Humanize = require("@self/Humanize")
+local Maid = require("@self/Maid")
+local MemoryStoreMutex = require("@self/MemoryStoreMutex")
+local Mixpanel = require("@self/Mixpanel")
+local Mutex = require("@self/Mutex")
+local Preload = require("@self/Preload")
+local Random = require("@self/Random")
+local ReplicatedValue = require("@self/ReplicatedValue")
+local Signal = require("@self/Signal")
+local Time = require("@self/Time")
+local Utils = require("@self/Utils")
 
 export type Assembly = Assembly.Assembly
 export type Maid = Maid.Maid
@@ -43,10 +91,10 @@ local KDKit = {
 
 if RunService:IsServer() then
     KDKit.MemoryStoreMutex = MemoryStoreMutex
-    KDKit.Requests = require(script:WaitForChild("Requests"))
+    KDKit.Requests = require("@self/Requests")
 else
-    KDKit.GUI = require(script:WaitForChild("GUI"))
-    KDKit.Mouse = require(script:WaitForChild("Mouse"))
+    KDKit.GUI = require("@self/GUI")
+    KDKit.Mouse = require("@self/Mouse")
 end
 
 local starting = false

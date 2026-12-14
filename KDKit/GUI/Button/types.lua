@@ -1,4 +1,4 @@
-local Signal = require(script.Parent.Parent.Parent:WaitForChild("Signal"))
+local Signal = require("../../Signal")
 
 export type KeyCodeReference = string | Enum.KeyCode | number
 export type KeybindImpl = {

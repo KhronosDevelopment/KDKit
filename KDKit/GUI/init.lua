@@ -1,6 +1,6 @@
-local App = require(script:WaitForChild("App"))
-local Button = require(script:WaitForChild("Button"))
-local Animate = require(script:WaitForChild("Animate"))
+local App = require("@self/App")
+local Button = require("@self/Button")
+local Animate = require("@self/Animate")
 
 export type App = App.App
 export type Button = Button.Button

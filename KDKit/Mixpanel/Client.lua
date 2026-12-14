@@ -1,6 +1,6 @@
-local Utils = require(script.Parent.Parent:WaitForChild("Utils"))
-local KDRandom = require(script.Parent.Parent:WaitForChild("Random"))
-local HttpClient = require(script.Parent:WaitForChild("HttpClient"))
+local Utils = require("../Utils")
+local KDRandom = require("../Random")
+local HttpClient = require("./HttpClient")
 
 type JsonValue = HttpClient.JsonValue
 export type JsonValueL = HttpClient.JsonValueL
@@ -91,7 +91,7 @@ function Client.new(projectToken, options)
         inProgressBatchFires = 0,
     }, Client) :: Client
 
-    self.timeProvider = self.options.timeProvider or require(script.Parent.Parent:WaitForChild("Time")).now
+    self.timeProvider = self.options.timeProvider or require("../Time").now
 
     self.batches = Utils.mapf({ "event", "profile" }, function(v): (string, Batch<any>)
         return v,

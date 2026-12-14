@@ -61,7 +61,7 @@ local RunService = game:GetService("RunService")
 local IS_SERVER = RunService:IsServer()
 local IS_CLIENT = RunService:IsClient()
 
-local Utils = require(script.Parent:WaitForChild("Utils"))
+local Utils = require("./Utils")
 
 type Permission = ((player: Player) -> boolean) | { Player } | Player
 type Path = { any }

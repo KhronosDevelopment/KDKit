@@ -1,7 +1,7 @@
 --[[
     Network ownership, made easy.
 --]]
-local Utils = require(script.Parent:WaitForChild("Utils"))
+local Utils = require("./Utils")
 
 type NetworkOwner = (Player | "auto")?
 type AssemblyImpl = {

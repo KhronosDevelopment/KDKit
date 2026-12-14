@@ -1,7 +1,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
-local Utils = require(script.Parent:WaitForChild("Utils"))
+local Utils = require("./Utils")
 
 local TIME_ADJUSTMENT_RATE: number
 local MAX_REMOTE_HISTORY: number
@@ -40,7 +40,7 @@ if RunService:IsServer() then
     MAX_REMOTE_HISTORY = 10 * #URLS
     MIN_REMOTE_HISTORY = math.floor(#URLS / 2)
 
-    local Requests = require(script.Parent:WaitForChild("Requests"))
+    local Requests = require("./Requests")
 
     local function parseDateHeader(h: string): number
         local months = {

@@ -1,6 +1,6 @@
-local Utils = require(script.Parent.Parent:WaitForChild("Utils"))
-local Requests = require(script.Parent.Parent:WaitForChild("Requests"))
-local Crypto = require(script.Parent.Parent:WaitForChild("Cryptography"))
+local Utils = require("../Utils")
+local Requests = require("../Requests")
+local Crypto = require("../Cryptography")
 
 export type JsonValue = boolean | number | string
 export type JsonValueL = JsonValue | { read [number]: JsonValueL } | { read [string]: JsonValueL }

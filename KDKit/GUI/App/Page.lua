@@ -1,7 +1,7 @@
-local T = require(script.Parent:WaitForChild("types"))
-local Animate = require(script.Parent.Parent:WaitForChild("Animate"))
-local Button = require(script.Parent.Parent:WaitForChild("Button"))
-local Utils = require(script.Parent.Parent.Parent:WaitForChild("Utils"))
+local T = require("./types")
+local Animate = require("../Animate")
+local Button = require("../Button")
+local Utils = require("../../Utils")
 
 type PageImpl = T.PageImpl
 export type Page = T.Page
